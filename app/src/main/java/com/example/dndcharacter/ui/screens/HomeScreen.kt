@@ -14,12 +14,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dndcharacter.ui.theme.*
+import com.example.dndcharacter.domain.model.Character
+import com.example.dndcharacter.data.catalog.GameCatalog
+
 
 @Composable
 fun HomeScreen(
     onCreateClick: () -> Unit = {},
     onGenerateClick: () -> Unit = {},
-    onCharactersClick: () -> Unit = {}
+    onCharactersClick: () -> Unit = {},
+    latestCharacter: Character?,
+    onCharacterClick: (Long) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -76,21 +81,55 @@ fun HomeScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            Text(
-                text = "Пока нет персонажей",
-                fontSize = 19.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
-            )
+            if (latestCharacter == null) {
+                Text(
+                    text = "Пока нет персонажей",
+                    color = TextSecondary
+                )
+            } else {
+                Column {
+                    Text(
+                        text = latestCharacter.name,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(Modifier.height(6.dp))
+
+                    Text(
+                        text = "${GameCatalog.raceName(latestCharacter.raceId)} · " +
+                                GameCatalog.className(latestCharacter.classId),
+                        color = TextSecondary
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        text = "Уровень ${latestCharacter.level}",
+                        color = Gold
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    TextButton(
+                        onClick = {
+                            onCharacterClick(latestCharacter.id)
+                        }
+                    ) {
+                        Text("Открыть лист персонажа →", color = Gold)
+                    }
+                }
+            }
 
             Spacer(Modifier.height(8.dp))
 
-            Text(
-                text = "Создайте своего первого героя, чтобы начать приключение.",
-                fontSize = 13.sp,
-                color = TextSecondary,
-                lineHeight = 19.sp
-            )
+            if (latestCharacter == null) {
+                Text(
+                    text = "Создайте своего первого героя, чтобы начать приключение.",
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
         }
 
         Spacer(Modifier.height(26.dp))

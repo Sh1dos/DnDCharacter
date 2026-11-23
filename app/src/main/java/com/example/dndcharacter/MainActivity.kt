@@ -1,3 +1,4 @@
+
 package com.example.dndcharacter
 
 import android.os.Bundle
@@ -7,22 +8,26 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import com.example.dndcharacter.ui.screens.HomeScreen
-import com.example.dndcharacter.ui.theme.*
-import com.example.dndcharacter.ui.screens.*
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.dndcharacter.data.local.DatabaseProvider
+import com.example.dndcharacter.data.repository.CharacterRepository
+import com.example.dndcharacter.ui.screens.*
+import com.example.dndcharacter.ui.theme.*
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val database = DatabaseProvider.getDatabase(this)
+        val repository = CharacterRepository(
+            database.characterDao()
+        )
 
         setContent {
             val view = LocalView.current
@@ -36,36 +41,142 @@ class MainActivity : ComponentActivity() {
             }
 
             DnDCharacterTheme {
+                val scope = rememberCoroutineScope()
+
+                val characters by repository.characters
+                    .collectAsState(initial = emptyList())
+
                 var selectedTab by rememberSaveable {
                     mutableIntStateOf(0)
+                }
+
+                var page by rememberSaveable {
+                    mutableStateOf("tabs")
+                }
+
+                var selectedCharacterId by rememberSaveable {
+                    mutableLongStateOf(0L)
+                }
+
+                val selectedCharacter = characters.find {
+                    it.id == selectedCharacterId
+                }
+
+                fun openEditor(id: Long = 0L) {
+                    selectedCharacterId = id
+                    page = "editor"
+                }
+
+                fun openDetail(id: Long) {
+                    selectedCharacterId = id
+                    page = "detail"
+                }
+
+                fun openLibrary() {
+                    selectedTab = 1
+                    page = "tabs"
                 }
 
                 Scaffold(
                     containerColor = Background,
                     bottomBar = {
-                        AppBottomBar(
-                            selectedTab = selectedTab,
-                            onTabSelected = { selectedTab = it }
-                        )
-                    }
-                ) { padding ->
-                    androidx.compose.foundation.layout.Box(
-                        modifier = Modifier.padding(padding)
-                    ) {
-                        when (selectedTab) {
-                            0 -> HomeScreen(
-                                onCreateClick = {
-                                    selectedTab = 1
-                                },
-                                onGenerateClick = {
-                                    selectedTab = 2
-                                },
-                                onCharactersClick = {
-                                    selectedTab = 1
+                        if (page == "tabs") {
+                            AppBottomBar(
+                                selectedTab = selectedTab,
+                                onTabSelected = {
+                                    selectedTab = it
                                 }
                             )
-                            1 -> CharacterListScreen()
-                            2 -> GeneratorScreen()
+                        }
+                    }
+                ) { padding ->
+                    Box(
+                        modifier = Modifier.padding(padding)
+                    ) {
+                        when (page) {
+                            "editor" -> {
+                                CharacterEditorScreen(
+                                    character = selectedCharacter,
+                                    onBack = {
+                                        if (selectedCharacterId == 0L) {
+                                            openLibrary()
+                                        } else {
+                                            page = "detail"
+                                        }
+                                    },
+                                    onSave = { character ->
+                                        scope.launch {
+                                            repository.save(character)
+                                            openLibrary()
+                                        }
+                                    }
+                                )
+                            }
+
+                            "detail" -> {
+                                if (selectedCharacter != null) {
+                                    CharacterDetailScreen(
+                                        character = selectedCharacter,
+                                        onBack = {
+                                            openLibrary()
+                                        },
+                                        onEdit = {
+                                            openEditor(
+                                                selectedCharacterId
+                                            )
+                                        },
+                                        onDelete = {
+                                            val characterToDelete =
+                                                selectedCharacter
+
+                                            scope.launch {
+                                                repository.delete(
+                                                    characterToDelete
+                                                )
+                                                openLibrary()
+                                            }
+                                        }
+                                    )
+                                } else {
+                                    LaunchedEffect(
+                                        selectedCharacterId
+                                    ) {
+                                        openLibrary()
+                                    }
+                                }
+                            }
+
+                            else -> {
+                                when (selectedTab) {
+                                    0 -> HomeScreen(
+                                        onCreateClick = {
+                                            openEditor()
+                                        },
+                                        onGenerateClick = {
+                                            selectedTab = 2
+                                        },
+                                        onCharactersClick = {
+                                            openLibrary()
+                                        },
+                                        latestCharacter = characters.maxByOrNull { it.id },
+                                        onCharacterClick = { id ->
+                                            openDetail(id)
+                                        }
+                                    )
+
+                                    1 -> CharacterListScreen(
+                                        characters = characters,
+                                        onCreateClick = {
+                                            openEditor()
+                                        },
+                                        onCharacterClick = { id ->
+                                            openDetail(id)
+                                        }
+                                    )
+
+                                    2 -> GeneratorScreen()
+                                }
+                            }
                         }
                     }
                 }
@@ -93,7 +204,9 @@ fun AppBottomBar(
         titles.forEachIndexed { index, title ->
             NavigationBarItem(
                 selected = selectedTab == index,
-                onClick = { onTabSelected(index) },
+                onClick = {
+                    onTabSelected(index)
+                },
                 icon = {
                     Text(symbols[index])
                 },
