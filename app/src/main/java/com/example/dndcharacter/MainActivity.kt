@@ -46,6 +46,10 @@ class MainActivity : ComponentActivity() {
                 val characters by repository.characters
                     .collectAsState(initial = emptyList())
 
+                val recentlyViewed by repository.recentlyViewed.collectAsState(
+                    initial = emptyList()
+                )
+
                 var selectedTab by rememberSaveable {
                     mutableIntStateOf(0)
                 }
@@ -70,6 +74,9 @@ class MainActivity : ComponentActivity() {
                 fun openDetail(id: Long) {
                     selectedCharacterId = id
                     page = "detail"
+                    scope.launch {
+                        repository.markAsViewed(id)
+                    }
                 }
 
                 fun openLibrary() {
@@ -104,12 +111,19 @@ class MainActivity : ComponentActivity() {
                                             page = "detail"
                                         }
                                     },
+
                                     onSave = { character ->
                                         scope.launch {
-                                            repository.save(character)
+                                            val savedId = repository.save(character)
+
+                                            if (character.id == 0L) {
+                                                repository.markAsViewed(savedId)
+                                            }
+
                                             openLibrary()
                                         }
                                     }
+
                                 )
                             }
 
@@ -149,6 +163,7 @@ class MainActivity : ComponentActivity() {
                             else -> {
                                 when (selectedTab) {
                                     0 -> HomeScreen(
+                                        recentCharacters = recentlyViewed,
                                         onCreateClick = {
                                             openEditor()
                                         },
@@ -158,7 +173,7 @@ class MainActivity : ComponentActivity() {
                                         onCharactersClick = {
                                             openLibrary()
                                         },
-                                        latestCharacter = characters.maxByOrNull { it.id },
+                                        latestCharacter = recentlyViewed.firstOrNull(),
                                         onCharacterClick = { id ->
                                             openDetail(id)
                                         }

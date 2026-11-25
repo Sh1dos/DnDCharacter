@@ -23,5 +23,6 @@ data class CharacterEntity(
     val charisma: Int,
 
     val currentHp: Int,
-    val maxHp: Int
+    val maxHp: Int,
+    val lastViewedAt: Long = 0L
 )

@@ -14,7 +14,9 @@ object DatabaseProvider {
                 context.applicationContext,
                 AppDatabase::class.java,
                 "dnd_character_database"
-            ).build().also {
+            )
+                .addMigrations(MIGRATION_1_2)
+                .build().also {
                 instance = it
             }
         }

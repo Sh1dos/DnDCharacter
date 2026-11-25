@@ -18,6 +18,16 @@ interface CharacterDao {
     @Query("SELECT * FROM characters WHERE id = :id LIMIT 1")
     suspend fun getCharacterById(id: Long): CharacterEntity?
 
+    @Query(
+        "UPDATE characters SET lastViewedAt = :timestamp WHERE id = :id"
+    )
+    suspend fun markAsViewed(id: Long, timestamp: Long)
+
+    @Query(
+        "SELECT * FROM characters WHERE lastViewedAt > 0 ORDER BY lastViewedAt DESC LIMIT 5"
+    )
+    fun getRecentlyViewed(): Flow<List<CharacterEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCharacter(character: CharacterEntity): Long
 

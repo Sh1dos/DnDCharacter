@@ -7,7 +7,7 @@ import com.example.dndcharacter.data.local.entity.CharacterEntity
 
 @Database(
     entities = [CharacterEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

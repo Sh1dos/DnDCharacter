@@ -21,6 +21,7 @@ import com.example.dndcharacter.data.catalog.GameCatalog
 @Composable
 fun HomeScreen(
     onCreateClick: () -> Unit = {},
+    recentCharacters: List<Character>,
     onGenerateClick: () -> Unit = {},
     onCharactersClick: () -> Unit = {},
     latestCharacter: Character?,
@@ -206,21 +207,58 @@ fun HomeScreen(
 
         Spacer(Modifier.height(14.dp))
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Surface,
-                    RoundedCornerShape(16.dp)
+
+        if (recentCharacters.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Surface, RoundedCornerShape(16.dp))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Здесь появятся недавно открытые герои",
+                    color = TextSecondary,
+                    fontSize = 14.sp
                 )
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Здесь появятся ваши герои",
-                color = TextSecondary,
-                fontSize = 14.sp
-            )
+            }
+        } else {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                recentCharacters.forEach { character ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Surface, RoundedCornerShape(12.dp))
+                            .clickable {
+                                onCharacterClick(character.id)
+                            }
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = character.name,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(Modifier.height(5.dp))
+
+                        Text(
+                            text = "${GameCatalog.raceName(character.raceId)} · " +
+                                    GameCatalog.className(character.classId),
+                            color = TextSecondary,
+                            fontSize = 13.sp
+                        )
+
+                        Text(
+                            text = "Уровень ${character.level}",
+                            color = Gold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(Modifier.height(24.dp))

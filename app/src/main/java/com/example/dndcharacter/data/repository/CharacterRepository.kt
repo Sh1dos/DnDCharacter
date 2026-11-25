@@ -16,18 +16,28 @@ class CharacterRepository(
             entities.map { it.toModel() }
         }
 
-    suspend fun save(character: Character) {
-        val entity = character.toEntity()
 
-        if (character.id == 0L) {
-            dao.insertCharacter(entity)
+    suspend fun save(character: Character): Long {
+        return if (character.id == 0L) {
+            dao.insertCharacter(character.toEntity())
         } else {
-            dao.updateCharacter(entity)
+            dao.updateCharacter(character.toEntity())
+            character.id
         }
     }
 
+
     suspend fun delete(character: Character) {
         dao.deleteCharacter(character.toEntity())
+    }
+
+    val recentlyViewed: Flow<List<Character>> =
+        dao.getRecentlyViewed().map { entities ->
+            entities.map { it.toModel() }
+        }
+
+    suspend fun markAsViewed(id: Long) {
+        dao.markAsViewed(id, System.currentTimeMillis())
     }
 }
 
