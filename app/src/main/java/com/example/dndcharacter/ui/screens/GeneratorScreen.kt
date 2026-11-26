@@ -32,7 +32,8 @@ import androidx.compose.ui.text.style.TextDecoration
 @Composable
 fun GeneratorScreen(
     onContinue: (Map<Ability, Int>) -> Unit = {},
-    generatorViewModel: GeneratorViewModel = viewModel()
+    generatorViewModel: GeneratorViewModel = viewModel(),
+    embedded: Boolean = false
 ) {
     val state by generatorViewModel.uiState.collectAsState()
 
@@ -41,30 +42,36 @@ fun GeneratorScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+        modifier = if (embedded) {
+            Modifier.fillMaxWidth()
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(Background)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+        }
     ) {
         Spacer(Modifier.height(28.dp))
 
-        Text(
-            text = "Создание героя",
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
+        if (!embedded) {
+            Text(
+                text = "Создание героя",
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
 
-        Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
-        Text(
-            text = "Судьба начинается с броска кубиков.",
-            fontSize = 14.sp,
-            color = TextSecondary
-        )
+            Text(
+                text = "Судьба начинается с броска кубиков.",
+                fontSize = 14.sp,
+                color = TextSecondary
+            )
 
-        Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(28.dp))
+        }
 
         GeneratorSectionTitle("Режим генерации")
 
@@ -228,28 +235,33 @@ fun GeneratorScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            Button(
-                onClick = {
-                    generatorViewModel
-                        .getAssignedAbilities()
-                        ?.let(onContinue)
-                },
-                enabled = state.isComplete,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Gold,
-                    contentColor = Background,
-                    disabledContainerColor = SurfaceLight,
-                    disabledContentColor = TextSecondary
-                )
-            ) {
-                Text(
-                    text = "Продолжить создание",
-                    fontWeight = FontWeight.Bold
-                )
+            if (!embedded) {
+                Button(
+                    onClick = {
+                        generatorViewModel
+                            .getAssignedAbilities()
+                            ?.let(onContinue)
+                    },
+                    enabled = state.isComplete,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Gold,
+                        contentColor = Background,
+                        disabledContainerColor = SurfaceLight,
+                        disabledContentColor = TextSecondary
+                    )
+                ) {
+                    Text(
+                        text = if (embedded) {
+                            "Подтвердить характеристики"
+                        } else {
+                            "Продолжить создание"
+                        }
+                    )
+                }
             }
         }
 

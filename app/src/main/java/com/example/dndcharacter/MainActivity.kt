@@ -17,6 +17,10 @@ import com.example.dndcharacter.data.repository.CharacterRepository
 import com.example.dndcharacter.ui.screens.*
 import com.example.dndcharacter.ui.theme.*
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.dndcharacter.ui.creation.CharacterCreationScreen
+import com.example.dndcharacter.ui.creation.CharacterCreationViewModel
+import com.example.dndcharacter.ui.generator.GeneratorViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -31,6 +35,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val view = LocalView.current
+
+            val creationViewModel: CharacterCreationViewModel =
+                viewModel()
+
+            val creationGeneratorViewModel: GeneratorViewModel =
+                viewModel(key = "character_creation_generator")
 
             SideEffect {
                 val controller =
@@ -84,6 +94,12 @@ class MainActivity : ComponentActivity() {
                     page = "tabs"
                 }
 
+                fun openCreation() {
+                    creationViewModel.reset()
+                    creationGeneratorViewModel.reset()
+                    page = "creation"
+                }
+
                 Scaffold(
                     containerColor = Background,
                     bottomBar = {
@@ -127,6 +143,34 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
+                            "creation" -> {
+                                CharacterCreationScreen(
+                                    creationViewModel = creationViewModel,
+
+                                    generatorViewModel =
+                                        creationGeneratorViewModel,
+
+                                    onSave = { character ->
+                                        scope.launch {
+
+                                            val savedId =
+                                                repository.save(character)
+
+                                            repository.markAsViewed(savedId)
+
+                                            creationViewModel.reset()
+                                            creationGeneratorViewModel.reset()
+
+                                            openLibrary()
+                                        }
+                                    },
+
+                                    onBack = {
+                                        page = "tabs"
+                                    }
+                                )
+                            }
+
                             "detail" -> {
                                 if (selectedCharacter != null) {
                                     CharacterDetailScreen(
@@ -165,7 +209,7 @@ class MainActivity : ComponentActivity() {
                                     0 -> HomeScreen(
                                         recentCharacters = recentlyViewed,
                                         onCreateClick = {
-                                            openEditor()
+                                            openCreation()
                                         },
                                         onGenerateClick = {
                                             selectedTab = 2
