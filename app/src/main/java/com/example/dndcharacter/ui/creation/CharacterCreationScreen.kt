@@ -31,6 +31,7 @@ import com.example.dndcharacter.ui.theme.Surface
 import com.example.dndcharacter.ui.theme.SurfaceLight
 import com.example.dndcharacter.ui.theme.TextPrimary
 import com.example.dndcharacter.ui.theme.TextSecondary
+import com.example.dndcharacter.ui.components.FeatureSection
 
 @Composable
 fun CharacterCreationScreen(
@@ -86,7 +87,15 @@ fun CharacterCreationScreen(
 
     val canContinue =
         if (diceStep) {
-            generatedAbilities != null
+
+            generatedAbilities?.let { abilities ->
+
+                state.draft.copy(
+                    abilities = abilities
+                ).hasCompleteAbilities
+
+            } ?: false
+
         } else {
             state.canContinue
         }
@@ -159,10 +168,18 @@ fun CharacterCreationScreen(
                 CreationStep.RACE_AND_CLASS -> {
                     RaceAndClassStep(
                         draft = state.draft,
+
                         onRaceSelected =
                             creationViewModel::selectRace,
+
                         onClassSelected =
-                            creationViewModel::selectClass
+                            creationViewModel::selectClass,
+
+                        onSubraceSelected =
+                            creationViewModel::selectSubrace,
+
+                        onRacialBonusToggle =
+                            creationViewModel::toggleRacialBonus
                     )
                 }
 
@@ -186,6 +203,28 @@ fun CharacterCreationScreen(
                             generatorViewModel,
                         onGeneratedAbilities =
                             creationViewModel::setGeneratedAbilities
+                    )
+                    val previewAbilities =
+                        if (
+                            state.draft.abilityInputMode ==
+                            AbilityInputMode.DICE
+                        ) {
+
+                            Ability.entries.mapNotNull { ability ->
+
+                                generatorState.scoreFor(ability)?.let {
+                                    ability to it
+                                }
+
+                            }.toMap()
+
+                        } else {
+                            state.draft.abilities
+                        }
+
+                    FinalAbilitiesPreview(
+                        baseAbilities = previewAbilities,
+                        bonuses = state.draft.racialBonuses
                     )
                 }
 
@@ -405,59 +444,200 @@ private fun BasicInfoStep(
 
 // Этап 2. Раса и класс
 
+
 @Composable
 private fun RaceAndClassStep(
     draft: CharacterDraft,
     onRaceSelected: (String) -> Unit,
-    onClassSelected: (String) -> Unit
+    onClassSelected: (String) -> Unit,
+    onSubraceSelected: (String) -> Unit,
+    onRacialBonusToggle: (Ability) -> Unit
 ) {
-    val selectedRace =
-        GameCatalog.races.firstOrNull {
-            it.id == draft.raceId
-        }
 
-    val selectedClass =
-        GameCatalog.classes.firstOrNull {
-            it.id == draft.classId
-        }
+    val race = draft.race
+    val subrace = draft.subrace
+    val characterClass = draft.characterClass
 
     CreationDropdown(
         label = "Раса",
-        selectedName = selectedRace?.name,
+        selectedName = race?.name,
         options = GameCatalog.races.map {
             it.id to it.name
         },
         onSelected = onRaceSelected
     )
 
-    selectedRace?.let { race ->
+    race?.let { selectedRace ->
 
         Spacer(Modifier.height(10.dp))
 
         Text(
-            text = race.description,
+            text = selectedRace.description,
             color = TextSecondary,
             fontSize = 14.sp
         )
+
+        RacialBonusText(
+            selectedRace.abilityBonuses
+        )
+
+        if (selectedRace.subraces.isNotEmpty()) {
+
+            Spacer(Modifier.height(20.dp))
+
+            CreationDropdown(
+                label = "Подраса",
+                selectedName = subrace?.name,
+
+                options = selectedRace.subraces.map {
+                    it.id to it.name
+                },
+
+                onSelected = onSubraceSelected
+            )
+
+            subrace?.let { selectedSubrace ->
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = selectedSubrace.description,
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+
+                RacialBonusText(
+                    selectedSubrace.abilityBonuses
+                )
+
+                if (
+                    selectedSubrace.bonusHpPerLevel > 0
+                ) {
+
+                    Text(
+                        text = "+${selectedSubrace.bonusHpPerLevel} " +
+                                "HP за уровень",
+                        color = Gold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+
+        selectedRace.abilityBonusChoice?.let { choice ->
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                text = "Дополнительные характеристики",
+                color = TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "Выбери ${choice.count} " +
+                        "характеристики для бонуса " +
+                        "+${choice.amount}",
+                color = TextSecondary,
+                fontSize = 13.sp
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            choice.allowedAbilities.forEach { ability ->
+
+                val selected =
+                    ability in draft.selectedRacialBonuses
+
+                val enabled = selected ||
+                        draft.selectedRacialBonuses.size <
+                        choice.count
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = enabled) {
+                            onRacialBonusToggle(ability)
+                        },
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
+
+                    Checkbox(
+                        checked = selected,
+                        enabled = enabled,
+                        onCheckedChange = {
+                            onRacialBonusToggle(ability)
+                        },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = Gold,
+                            checkmarkColor = Background
+                        )
+                    )
+
+                    Text(
+                        text = ability.title,
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Text(
+                        text = "+${choice.amount}",
+                        color = Gold
+                    )
+                }
+            }
+
+            Text(
+                text = "Выбрано: " +
+                        "${draft.selectedRacialBonuses.size}" +
+                        " / ${choice.count}",
+                color = TextSecondary,
+                fontSize = 13.sp
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        CreationInfoCard(
+            title = "Скорость передвижения",
+            value = "${draft.speed} фт.",
+            description =
+                "Размер: ${selectedRace.size.title}"
+        )
+
+        if (draft.hasValidRaceSelection) {
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                text = "Итоговые расовые бонусы",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+
+            RacialBonusText(draft.racialBonuses)
+        }
     }
 
     Spacer(Modifier.height(24.dp))
 
     CreationDropdown(
         label = "Класс",
-        selectedName = selectedClass?.name,
+        selectedName = characterClass?.name,
         options = GameCatalog.classes.map {
             it.id to it.name
         },
         onSelected = onClassSelected
     )
 
-    selectedClass?.let { characterClass ->
+    characterClass?.let { selectedClass ->
 
         Spacer(Modifier.height(10.dp))
 
         Text(
-            text = characterClass.description,
+            text = selectedClass.description,
             color = TextSecondary,
             fontSize = 14.sp
         )
@@ -466,9 +646,51 @@ private fun RaceAndClassStep(
 
         CreationInfoCard(
             title = "Кость хитов",
-            value = "d${characterClass.hitDie}",
+            value = "d${selectedClass.hitDie}",
             description =
-                "Используется при расчёте здоровья."
+                "Подкласс выбирается на уровне " +
+                        "${selectedClass.subclassSelectionLevel}"
+        )
+    }
+
+    if (draft.racialFeatures.isNotEmpty()) {
+
+        Spacer(Modifier.height(24.dp))
+
+        FeatureSection(
+            title = "Расовые особенности",
+            features = draft.racialFeatures
+        )
+    }
+
+    if (draft.upcomingRacialFeatures.isNotEmpty()) {
+
+        Spacer(Modifier.height(20.dp))
+
+        FeatureSection(
+            title = "Будущие особенности",
+            features = draft.upcomingRacialFeatures,
+            locked = true
+        )
+    }
+}
+
+@Composable
+private fun RacialBonusText(
+    bonuses: Map<Ability, Int>
+) {
+
+    bonuses.filterValues {
+        it != 0
+    }.forEach { (ability, bonus) ->
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = "${ability.title}: " +
+                    formatModifier(bonus),
+            color = Gold,
+            fontSize = 14.sp
         )
     }
 }
@@ -526,6 +748,11 @@ private fun AbilitiesStep(
 
                 val value = draft.abilities[ability]
 
+                val racialBonus =
+                    draft.racialBonuses[ability] ?: 0
+
+                val maxBase = 20 - racialBonus
+
                 OutlinedTextField(
                     value = value?.toString() ?: "",
                     onValueChange = { input ->
@@ -552,22 +779,28 @@ private fun AbilitiesStep(
                         Text(ability.title)
                     },
                     supportingText = {
-                        if (value != null && value in 1..20) {
+
+                        if (value != null && value in 1..maxBase) {
+
+                            val finalValue = value + racialBonus
 
                             val modifier =
-                                AbilityRules.modifier(value)
+                                AbilityRules.modifier(finalValue)
 
                             Text(
-                                "Модификатор: " +
-                                        formatModifier(modifier)
+                                "Итог: $finalValue " +
+                                        "(${formatModifier(modifier)})"
                             )
 
                         } else {
-                            Text("Допустимое значение: 1–20")
+
+                            Text(
+                                "Базовое значение: 1–$maxBase"
+                            )
                         }
                     },
                     isError =
-                        value != null && value !in 1..20,
+                        value != null && value !in 1..maxBase,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number
                     ),
@@ -583,6 +816,7 @@ private fun AbilitiesStep(
 
 // Этап 4. Здоровье
 
+
 @Composable
 private fun HealthStep(
     state: CharacterCreationUiState,
@@ -596,12 +830,15 @@ private fun HealthStep(
         }?.hitDie ?: return
 
     val constitution =
-        state.draft.abilities[
+        state.draft.finalAbilities[
             Ability.CONSTITUTION
         ] ?: return
 
     val constitutionModifier =
         AbilityRules.modifier(constitution)
+
+    val racialHealthBonus =
+        state.draft.racialHealthBonus
 
     CreationInfoCard(
         title = "Кость хитов класса",
@@ -624,7 +861,7 @@ private fun HealthStep(
                 "Бросок кости хитов + модификатор (Homebrew)"
 
             HealthMode.MANUAL ->
-                "Самостоятельно задать здоровье"
+                "Самостоятельно задать итоговое здоровье"
         }
 
         CreationChoiceCard(
@@ -693,12 +930,14 @@ private fun HealthStep(
                 onValueChange = { input ->
 
                     if (input.isEmpty()) {
+
                         onManualHealthChange(null)
 
                     } else if (
                         input.length <= 6 &&
                         input.all { it.isDigit() }
                     ) {
+
                         onManualHealthChange(
                             input.toIntOrNull()
                         )
@@ -726,6 +965,23 @@ private fun HealthStep(
 
     Spacer(Modifier.height(20.dp))
 
+    // Отображение расового бонуса здоровья
+
+    if (
+        racialHealthBonus > 0 &&
+        state.healthMode != HealthMode.MANUAL
+    ) {
+
+        Text(
+            text = "Расовый бонус здоровья: " +
+                    "+$racialHealthBonus HP",
+            color = Gold,
+            fontSize = 14.sp
+        )
+
+        Spacer(Modifier.height(10.dp))
+    }
+
     CreationInfoCard(
         title = "Максимальное здоровье",
         value = state.draft.maxHp?.let {
@@ -737,6 +993,7 @@ private fun HealthStep(
     )
 }
 
+
 // Этап 5. Итоговая проверка
 
 @Composable
@@ -744,9 +1001,9 @@ private fun ReviewStep(
     draft: CharacterDraft
 ) {
     val raceName =
-        GameCatalog.races.firstOrNull {
-            it.id == draft.raceId
-        }?.name ?: "—"
+        draft.subrace?.name
+            ?: draft.race?.name
+            ?: "—"
 
     val className =
         GameCatalog.classes.firstOrNull {
@@ -773,7 +1030,7 @@ private fun ReviewStep(
 
             abilities.forEach { ability ->
 
-                val score = draft.abilities[ability]
+                val score = draft.finalAbilities[ability]
 
                 Column(
                     modifier = Modifier
@@ -822,6 +1079,27 @@ private fun ReviewStep(
         value = "${draft.maxHp} / ${draft.maxHp} HP",
         description = "Персонаж готов к приключению."
     )
+
+    if (draft.racialFeatures.isNotEmpty()) {
+
+        Spacer(Modifier.height(24.dp))
+
+        FeatureSection(
+            title = "Расовые особенности",
+            features = draft.racialFeatures
+        )
+    }
+
+    if (draft.upcomingRacialFeatures.isNotEmpty()) {
+
+        Spacer(Modifier.height(20.dp))
+
+        FeatureSection(
+            title = "Будущие особенности",
+            features = draft.upcomingRacialFeatures,
+            locked = true
+        )
+    }
 }
 
 // Общие компоненты
@@ -1007,5 +1285,114 @@ private fun formatModifier(
         "+$modifier"
     } else {
         modifier.toString()
+    }
+}
+
+
+@Composable
+private fun FinalAbilitiesPreview(
+    baseAbilities: Map<Ability, Int>,
+    bonuses: Map<Ability, Int>
+) {
+
+    Spacer(Modifier.height(20.dp))
+
+    Text(
+        text = "Итоговые характеристики",
+        color = TextPrimary,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold
+    )
+
+    Spacer(Modifier.height(12.dp))
+
+    Ability.entries.chunked(2).forEach { abilities ->
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement =
+                Arrangement.spacedBy(10.dp)
+        ) {
+
+            abilities.forEach { ability ->
+
+                val base = baseAbilities[ability]
+
+                val bonus =
+                    bonuses[ability] ?: 0
+
+                val final =
+                    base?.let { it + bonus }
+
+                val valid =
+                    final == null || final in 1..20
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(
+                            Surface,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .padding(14.dp),
+
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally
+                ) {
+
+                    Text(
+                        text = ability.title,
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+
+                    Text(
+                        text = final?.toString() ?: "—",
+
+                        color = if (valid) {
+                            Gold
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = if (base == null) {
+                            "Не назначено"
+                        } else {
+                            "$base ${formatModifier(bonus)}"
+                        },
+
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+
+                    final?.let { score ->
+
+                        Text(
+                            text = formatModifier(
+                                AbilityRules.modifier(score)
+                            ),
+                            color = TextPrimary
+                        )
+                    }
+
+                    if (!valid) {
+
+                        Text(
+                            text = "Максимум 20",
+                            color =
+                                MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
     }
 }

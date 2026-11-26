@@ -16,6 +16,8 @@ import com.example.dndcharacter.data.catalog.GameCatalog
 import com.example.dndcharacter.domain.model.Character
 import com.example.dndcharacter.domain.rules.AbilityRules
 import com.example.dndcharacter.ui.theme.*
+import com.example.dndcharacter.data.repository.FeatureRepository
+import com.example.dndcharacter.ui.components.FeatureSection
 
 @Composable
 fun CharacterDetailScreen(
@@ -26,6 +28,19 @@ fun CharacterDetailScreen(
 ) {
     var showDeleteDialog by remember {
         mutableStateOf(false)
+    }
+
+    val racialFeatures = remember(
+        character.raceId,
+        character.subraceId,
+        character.level
+    ) {
+
+        FeatureRepository.getAvailableRacialFeatures(
+            raceId = character.raceId,
+            subraceId = character.subraceId,
+            level = character.level
+        )
     }
 
     if (showDeleteDialog) {
@@ -75,7 +90,14 @@ fun CharacterDetailScreen(
         )
 
         Text(
-            "${GameCatalog.raceName(character.raceId)} · " +
+            "${character.subraceId?.let { subraceId ->
+
+                GameCatalog.findSubrace(
+                    character.raceId,
+                    subraceId
+                )?.name
+
+            } ?: GameCatalog.raceName(character.raceId)} · " +
                     GameCatalog.className(character.classId),
             color = Gold
         )
@@ -100,6 +122,16 @@ fun CharacterDetailScreen(
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp
         )
+
+        if (racialFeatures.isNotEmpty()) {
+
+            Spacer(Modifier.height(24.dp))
+
+            FeatureSection(
+                title = "Расовые особенности",
+                features = racialFeatures
+            )
+        }
 
         val abilities = listOf(
             "Сила" to character.strength,

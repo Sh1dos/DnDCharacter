@@ -68,15 +68,87 @@ class CharacterCreationViewModel : ViewModel() {
 
     fun selectRace(raceId: String) {
 
-        if (GameCatalog.races.none {
-                it.id == raceId
-            }) return
+        if (GameCatalog.findRace(raceId) == null) {
+            return
+        }
 
         _uiState.update { state ->
+
+            if (state.draft.raceId == raceId) {
+                return@update state
+            }
+
             state.copy(
                 draft = state.draft.copy(
-                    raceId = raceId
-                )
+                    raceId = raceId,
+                    subraceId = null,
+                    selectedRacialBonuses = emptySet(),
+                    maxHp = null
+                ),
+                healthRoll = null
+            )
+        }
+    }
+
+    fun selectSubrace(subraceId: String) {
+
+        _uiState.update { state ->
+
+            val race = state.draft.race
+                ?: return@update state
+
+            if (race.subraces.none {
+                    it.id == subraceId
+                }) {
+                return@update state
+            }
+
+            if (state.draft.subraceId == subraceId) {
+                return@update state
+            }
+
+            state.copy(
+                draft = state.draft.copy(
+                    subraceId = subraceId,
+                    maxHp = null
+                ),
+                healthRoll = null
+            )
+        }
+    }
+
+    fun toggleRacialBonus(ability: Ability) {
+
+        _uiState.update { state ->
+
+            val choice =
+                state.draft.race?.abilityBonusChoice
+                    ?: return@update state
+
+            if (ability !in choice.allowedAbilities) {
+                return@update state
+            }
+
+            val selected =
+                state.draft.selectedRacialBonuses
+
+            val updated = when {
+
+                ability in selected ->
+                    selected - ability
+
+                selected.size < choice.count ->
+                    selected + ability
+
+                else -> return@update state
+            }
+
+            state.copy(
+                draft = state.draft.copy(
+                    selectedRacialBonuses = updated,
+                    maxHp = null
+                ),
+                healthRoll = null
             )
         }
     }
@@ -235,14 +307,14 @@ class CharacterCreationViewModel : ViewModel() {
                 ?: return@update state
 
             val constitution =
-                state.draft.abilities[
+                state.draft.finalAbilities[
                     Ability.CONSTITUTION
                 ] ?: return@update state
 
             val hp = HealthRules.firstLevelHp(
                 hitDie,
                 constitution
-            )
+            ) + state.draft.racialHealthBonus
 
             state.copy(
                 healthRoll = null,
@@ -263,7 +335,7 @@ class CharacterCreationViewModel : ViewModel() {
             ?: return
 
         val constitution =
-            state.draft.abilities[
+            state.draft.finalAbilities[
                 Ability.CONSTITUTION
             ] ?: return
 
@@ -273,7 +345,7 @@ class CharacterCreationViewModel : ViewModel() {
             hitDie = hitDie,
             rolledValue = roll,
             constitution = constitution
-        )
+        ) + state.draft.racialHealthBonus
 
         _uiState.value = state.copy(
             healthRoll = roll,

@@ -2,6 +2,7 @@ package com.example.dndcharacter.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 
 @Entity(tableName = "characters")
 data class CharacterEntity(
@@ -24,5 +25,26 @@ data class CharacterEntity(
 
     val currentHp: Int,
     val maxHp: Int,
-    val lastViewedAt: Long = 0L
+    val lastViewedAt: Long = 0L,
+
+    val subraceId: String? = null,
+
+    @ColumnInfo(defaultValue = "0")
+    val racialStrengthBonus: Int = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val racialDexterityBonus: Int = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val racialConstitutionBonus: Int = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val racialIntelligenceBonus: Int = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val racialWisdomBonus: Int = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val racialCharismaBonus: Int = 0
+
 )

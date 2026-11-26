@@ -55,7 +55,16 @@ private fun CharacterEntity.toModel() = Character(
     wisdom = wisdom,
     charisma = charisma,
     currentHp = currentHp,
-    maxHp = maxHp
+    maxHp = maxHp,
+
+    subraceId = subraceId,
+
+    racialStrengthBonus = racialStrengthBonus,
+    racialDexterityBonus = racialDexterityBonus,
+    racialConstitutionBonus = racialConstitutionBonus,
+    racialIntelligenceBonus = racialIntelligenceBonus,
+    racialWisdomBonus = racialWisdomBonus,
+    racialCharismaBonus = racialCharismaBonus
 )
 
 private fun Character.toEntity() = CharacterEntity(
@@ -72,5 +81,14 @@ private fun Character.toEntity() = CharacterEntity(
     wisdom = wisdom,
     charisma = charisma,
     currentHp = currentHp,
-    maxHp = maxHp
+    maxHp = maxHp,
+
+    subraceId = subraceId,
+
+    racialStrengthBonus = racialStrengthBonus,
+    racialDexterityBonus = racialDexterityBonus,
+    racialConstitutionBonus = racialConstitutionBonus,
+    racialIntelligenceBonus = racialIntelligenceBonus,
+    racialWisdomBonus = racialWisdomBonus,
+    racialCharismaBonus = racialCharismaBonus
 )

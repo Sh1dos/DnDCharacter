@@ -14,5 +14,14 @@ data class Character(
     val wisdom: Int,
     val charisma: Int,
     val currentHp: Int,
-    val maxHp: Int
+    val maxHp: Int,
+
+    val subraceId: String? = null,
+
+    val racialStrengthBonus: Int = 0,
+    val racialDexterityBonus: Int = 0,
+    val racialConstitutionBonus: Int = 0,
+    val racialIntelligenceBonus: Int = 0,
+    val racialWisdomBonus: Int = 0,
+    val racialCharismaBonus: Int = 0
 )
