@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.dndcharacter.data.local.entity.CharacterEntity
+import com.example.dndcharacter.data.local.entity.CharacterUpdate
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -31,8 +32,8 @@ interface CharacterDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCharacter(character: CharacterEntity): Long
 
-    @Update
-    suspend fun updateCharacter(character: CharacterEntity)
+    @Update(entity = CharacterEntity::class)
+    suspend fun updateCharacter(character: CharacterUpdate)
 
     @Delete
     suspend fun deleteCharacter(character: CharacterEntity)

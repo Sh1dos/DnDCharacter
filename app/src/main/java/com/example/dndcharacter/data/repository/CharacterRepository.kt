@@ -4,6 +4,7 @@ package com.example.dndcharacter.data.repository
 import com.example.dndcharacter.data.local.dao.CharacterDao
 import com.example.dndcharacter.data.local.entity.CharacterEntity
 import com.example.dndcharacter.domain.model.Character
+import com.example.dndcharacter.data.local.entity.CharacterUpdate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -21,7 +22,7 @@ class CharacterRepository(
         return if (character.id == 0L) {
             dao.insertCharacter(character.toEntity())
         } else {
-            dao.updateCharacter(character.toEntity())
+            dao.updateCharacter(character.toUpdate())
             character.id
         }
     }
@@ -64,7 +65,14 @@ private fun CharacterEntity.toModel() = Character(
     racialConstitutionBonus = racialConstitutionBonus,
     racialIntelligenceBonus = racialIntelligenceBonus,
     racialWisdomBonus = racialWisdomBonus,
-    racialCharismaBonus = racialCharismaBonus
+    racialCharismaBonus = racialCharismaBonus,
+    extraLanguageIds = extraLanguageIds,
+    dragonAncestryId = dragonAncestryId,
+    subclassId = subclassId,
+    fightingStyleId = fightingStyleId,
+    classChoiceIds = classChoiceIds,
+    skillIds = skillIds,
+    featId = featId
 )
 
 private fun Character.toEntity() = CharacterEntity(
@@ -90,5 +98,45 @@ private fun Character.toEntity() = CharacterEntity(
     racialConstitutionBonus = racialConstitutionBonus,
     racialIntelligenceBonus = racialIntelligenceBonus,
     racialWisdomBonus = racialWisdomBonus,
-    racialCharismaBonus = racialCharismaBonus
+    racialCharismaBonus = racialCharismaBonus,
+    extraLanguageIds = extraLanguageIds,
+    dragonAncestryId = dragonAncestryId,
+    subclassId = subclassId,
+    fightingStyleId = fightingStyleId,
+    classChoiceIds = classChoiceIds,
+    skillIds = skillIds,
+    featId = featId
+)
+
+private fun Character.toUpdate() = CharacterUpdate(
+    id = id,
+    name = name,
+    raceId = raceId,
+    classId = classId,
+    level = level,
+    experience = experience,
+    strength = strength,
+    dexterity = dexterity,
+    constitution = constitution,
+    intelligence = intelligence,
+    wisdom = wisdom,
+    charisma = charisma,
+    currentHp = currentHp,
+    maxHp = maxHp,
+
+    subraceId = subraceId,
+
+    racialStrengthBonus = racialStrengthBonus,
+    racialDexterityBonus = racialDexterityBonus,
+    racialConstitutionBonus = racialConstitutionBonus,
+    racialIntelligenceBonus = racialIntelligenceBonus,
+    racialWisdomBonus = racialWisdomBonus,
+    racialCharismaBonus = racialCharismaBonus,
+    extraLanguageIds = extraLanguageIds,
+    dragonAncestryId = dragonAncestryId,
+    subclassId = subclassId,
+    fightingStyleId = fightingStyleId,
+    classChoiceIds = classChoiceIds,
+    skillIds = skillIds,
+    featId = featId
 )

@@ -31,9 +31,21 @@ data class CharacterDraft(
         emptyMap(),
 
 
-    val maxHp: Int? = null
+    val maxHp: Int? = null,
+    val extraLanguages: Set<String> = emptySet(),
+    val dragonAncestryId: String? = null,
+    val subclassId: String? = null,
+    val fightingStyleId: String? = null,
+    val classChoices: Map<String, String> = emptyMap(),
+    val classSkills: Set<String> = emptySet(),
+    val racialSkills: Set<String> = emptySet(),
+    val featId: String? = null
 ) {
 
+    val skillChoice get() = com.example.dndcharacter.domain.rules.ProficiencyRules.classChoice(classId)
+    val fixedSkills get() = com.example.dndcharacter.domain.rules.ProficiencyRules.racialFixed(raceId)
+    val racialSkillCount get() = com.example.dndcharacter.domain.rules.ProficiencyRules.racialCount(raceId)
+    val hasValidSkills get() = classSkills.size == skillChoice.count && classSkills.all { it in skillChoice.ids && it !in fixedSkills } && racialSkills.size == racialSkillCount && racialSkills.all { id -> id !in fixedSkills && id !in classSkills && com.example.dndcharacter.domain.rules.ProficiencyRules.skills.any { it.id == id } } && (if (raceId == "variant_human") featId in com.example.dndcharacter.data.catalog.FeatCatalog.options else featId == null)
     val race
         get() = raceId?.let {
             GameCatalog.findRace(it)
@@ -53,7 +65,7 @@ data class CharacterDraft(
         get() = name.isNotBlank()
 
     val racialHealthBonus: Int
-        get() = (subrace?.bonusHpPerLevel ?: 0) * level
+        get() = ((subrace?.bonusHpPerLevel ?: 0) + if (featId == "tough") 2 else 0) * level
 
     val racialFeatures: List<Feature>
         get() = raceId?.let { id ->
@@ -96,9 +108,22 @@ data class CharacterDraft(
             )
         }
 
+    val baseLanguages get() = race?.let { RaceRules.getBaseLanguages(it, subrace) }.orEmpty()
+    val languageCount get() = (race?.additionalLanguageCount ?: 0) + (subrace?.additionalLanguageCount ?: 0)
+    val languageOptions get() = com.example.dndcharacter.data.catalog.RacialChoiceCatalog.languages.filterKeys { it !in baseLanguages }
+    val needsDragon get() = raceId == "dragonborn"
+    val dragon get() = com.example.dndcharacter.data.catalog.RacialChoiceCatalog.dragon(dragonAncestryId)
+    val hasValidChoices get() = extraLanguages.size == languageCount &&
+        extraLanguages.all { it in languageOptions } &&
+        (if (needsDragon) dragon != null else dragonAncestryId == null)
+
+    val choiceDefinitions get() = com.example.dndcharacter.data.catalog.ClassChoiceCatalog.choices(classId, subclassId, level, fightingStyleId)
     val hasRaceAndClass: Boolean
         get() = hasValidRaceSelection &&
-                characterClass != null
+                characterClass != null && hasValidChoices &&
+                com.example.dndcharacter.data.catalog.ClassFeatureCatalog.valid(classId, subclassId, level) &&
+                com.example.dndcharacter.data.catalog.FightingStyleCatalog.valid(classId, level, fightingStyleId) &&
+                com.example.dndcharacter.data.catalog.ClassChoiceCatalog.valid(choiceDefinitions, classChoices)
 
     val racialBonuses: Map<Ability, Int>
         get() {
@@ -154,6 +179,7 @@ data class CharacterDraft(
         get() = hasValidName &&
                 hasRaceAndClass &&
                 hasCompleteAbilities &&
+                hasValidSkills &&
                 hasValidHealth
 
     fun toCharacter(): Character {
@@ -197,6 +223,13 @@ data class CharacterDraft(
 
             currentHp = hp,
             maxHp = hp,
+            extraLanguageIds = extraLanguages.sorted().joinToString(","),
+            dragonAncestryId = dragonAncestryId,
+            subclassId = subclassId,
+            fightingStyleId = fightingStyleId,
+            skillIds = com.example.dndcharacter.domain.rules.ProficiencyRules.encode(classSkills + racialSkills),
+            featId = featId,
+            classChoiceIds = com.example.dndcharacter.data.catalog.ClassChoiceCatalog.encode(classChoices),
 
             racialStrengthBonus =
                 bonuses[Ability.STRENGTH] ?: 0,

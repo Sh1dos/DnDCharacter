@@ -6,6 +6,7 @@ enum class CreationStep(
     BASIC_INFO("Основная информация"),
     RACE_AND_CLASS("Раса и класс"),
     ABILITIES("Характеристики"),
+    PROFICIENCIES("Навыки и владения"),
     HEALTH("Здоровье"),
     REVIEW("Проверка персонажа");
 

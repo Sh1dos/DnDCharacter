@@ -24,6 +24,8 @@ object GameCatalog {
             additionalLanguageCount = 1
         ),
 
+        Race(id = "variant_human", name = "Человек (вариант)", description = "Две характеристики, один навык и одна черта на выбор.", abilityBonusChoice = AbilityBonusChoice(2, 1, Ability.entries.toSet()), languages = listOf("common"), additionalLanguageCount = 1),
+
         // Эльф
 
         Race(
@@ -47,6 +49,7 @@ object GameCatalog {
                     name = "Высший эльф",
                     description =
                         "Эльф с развитой магической культурой.",
+                    additionalLanguageCount = 1,
 
                     abilityBonuses = mapOf(
                         INTELLIGENCE to 1

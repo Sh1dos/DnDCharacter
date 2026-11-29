@@ -45,6 +45,13 @@ data class CharacterEntity(
     val racialWisdomBonus: Int = 0,
 
     @ColumnInfo(defaultValue = "0")
-    val racialCharismaBonus: Int = 0
+    val racialCharismaBonus: Int = 0,
+    val extraLanguageIds: String? = null,
+    val dragonAncestryId: String? = null,
+    val subclassId: String? = null,
+    val fightingStyleId: String? = null,
+    val classChoiceIds: String? = null,
+    val skillIds: String? = null,
+    val featId: String? = null
 
 )

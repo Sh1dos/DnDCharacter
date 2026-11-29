@@ -27,7 +27,8 @@ data class Subrace(
     val languages: List<String> =
         emptyList(),
 
-    val bonusHpPerLevel: Int = 0
+    val bonusHpPerLevel: Int = 0,
+    val additionalLanguageCount: Int = 0
 )
 
 data class Race(

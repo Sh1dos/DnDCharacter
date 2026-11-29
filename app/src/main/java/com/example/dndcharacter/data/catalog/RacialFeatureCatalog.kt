@@ -11,14 +11,16 @@ object RacialFeatureCatalog {
         name: String,
         description: String,
         type: FeatureType = FeatureType.PASSIVE,
-        level: Int = 1
+        level: Int = 1,
+        replaces: Set<String> = emptySet()
     ) = Feature(
         id = id,
         name = name,
         description = description,
         source = FeatureSource.RACE,
         type = type,
-        requiredLevel = level
+        requiredLevel = level,
+        replaces = replaces
     )
 
     private fun subracial(
@@ -26,20 +28,23 @@ object RacialFeatureCatalog {
         name: String,
         description: String,
         type: FeatureType = FeatureType.PASSIVE,
-        level: Int = 1
+        level: Int = 1,
+        replaces: Set<String> = emptySet()
     ) = Feature(
         id = id,
         name = name,
         description = description,
         source = FeatureSource.SUBRACE,
         type = type,
-        requiredLevel = level
+        requiredLevel = level,
+        replaces = replaces
     )
 
     private val raceFeatures =
         mapOf<String, List<Feature>>(
 
             "human" to emptyList(),
+            "variant_human" to listOf(racial("variant_human_choice", "Разносторонность", "Две разные характеристики получают +1; выберите навык и черту.")),
 
             "elf" to listOf(
 
@@ -324,7 +329,8 @@ object RacialFeatureCatalog {
                 subracial(
                     "drow_darkvision",
                     "Превосходное тёмное зрение",
-                    "Зрение в темноте на расстоянии 120 футов."
+                    "Зрение в темноте на расстоянии 120 футов.",
+                    replaces = setOf("elf_darkvision")
                 ),
 
                 subracial(

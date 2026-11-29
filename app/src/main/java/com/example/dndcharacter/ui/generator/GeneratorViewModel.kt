@@ -117,6 +117,10 @@ class GeneratorViewModel : ViewModel() {
         )
     }
 
+    fun importState(state: GeneratorUiState) {
+        _uiState.value = state.copy(selectedRollIndex = null)
+    }
+
     fun reset() {
         _uiState.update { state ->
             GeneratorUiState(mode = state.mode)

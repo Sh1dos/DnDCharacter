@@ -21,63 +21,62 @@ import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
 fun CharacterEditorScreen(
-    character: Character?,
+    character: Character,
     onSave: (Character) -> Unit,
     onBack: () -> Unit
 ) {
-    val races = GameCatalog.races
     val classes = GameCatalog.classes
 
-    var name by rememberSaveable(character?.id) {
-        mutableStateOf(character?.name ?: "")
+    var name by rememberSaveable(character.id) {
+        mutableStateOf(character.name)
     }
 
-    var raceId by rememberSaveable(character?.id) {
-        mutableStateOf(character?.raceId ?: races.first().id)
+    var classId by rememberSaveable(character.id) {
+        mutableStateOf(character.classId)
     }
 
-    var classId by rememberSaveable(character?.id) {
-        mutableStateOf(character?.classId ?: classes.first().id)
+    var fightingStyleId by rememberSaveable(character.id) { mutableStateOf(character.fightingStyleId) }
+    var rawChoices by rememberSaveable(character.id) { mutableStateOf(character.classChoiceIds.orEmpty()) }
+    var subclassId by rememberSaveable(character.id) { mutableStateOf(character.subclassId) }
+
+    var level by rememberSaveable(character.id) {
+        mutableStateOf((character.level).toString())
     }
 
-    var level by rememberSaveable(character?.id) {
-        mutableStateOf((character?.level ?: 1).toString())
+    var experience by rememberSaveable(character.id) {
+        mutableStateOf((character.experience).toString())
     }
 
-    var experience by rememberSaveable(character?.id) {
-        mutableStateOf((character?.experience ?: 0).toString())
+    var strength by rememberSaveable(character.id) {
+        mutableStateOf((character.strength).toString())
     }
 
-    var strength by rememberSaveable(character?.id) {
-        mutableStateOf((character?.strength ?: 10).toString())
+    var dexterity by rememberSaveable(character.id) {
+        mutableStateOf((character.dexterity).toString())
     }
 
-    var dexterity by rememberSaveable(character?.id) {
-        mutableStateOf((character?.dexterity ?: 10).toString())
+    var constitution by rememberSaveable(character.id) {
+        mutableStateOf((character.constitution).toString())
     }
 
-    var constitution by rememberSaveable(character?.id) {
-        mutableStateOf((character?.constitution ?: 10).toString())
+    var intelligence by rememberSaveable(character.id) {
+        mutableStateOf((character.intelligence).toString())
     }
 
-    var intelligence by rememberSaveable(character?.id) {
-        mutableStateOf((character?.intelligence ?: 10).toString())
+    var wisdom by rememberSaveable(character.id) {
+        mutableStateOf((character.wisdom).toString())
     }
 
-    var wisdom by rememberSaveable(character?.id) {
-        mutableStateOf((character?.wisdom ?: 10).toString())
+    var charisma by rememberSaveable(character.id) {
+        mutableStateOf((character.charisma).toString())
     }
 
-    var charisma by rememberSaveable(character?.id) {
-        mutableStateOf((character?.charisma ?: 10).toString())
+    var maxHp by rememberSaveable(character.id) {
+        mutableStateOf((character.maxHp).toString())
     }
 
-    var maxHp by rememberSaveable(character?.id) {
-        mutableStateOf((character?.maxHp ?: 10).toString())
-    }
-
-    var currentHp by rememberSaveable(character?.id) {
-        mutableStateOf((character?.currentHp ?: 10).toString())
+    var currentHp by rememberSaveable(character.id) {
+        mutableStateOf((character.currentHp).toString())
     }
 
     val abilityValues = listOf(
@@ -85,10 +84,15 @@ fun CharacterEditorScreen(
         intelligence, wisdom, charisma
     ).map { it.toIntOrNull() }
 
-    val valid = name.isNotBlank() &&
-            level.toIntOrNull()?.let { it in 1..20 } == true &&
+    val choiceCatalog = com.example.dndcharacter.data.catalog.ClassChoiceCatalog
+    val definitions = choiceCatalog.choices(classId, subclassId, level.toIntOrNull() ?: 0, fightingStyleId)
+    val choices = choiceCatalog.normalize(definitions, choiceCatalog.decode(rawChoices))
+    val unchangedChoices = classId == character.classId && subclassId == character.subclassId && level.toIntOrNull() == character.level && fightingStyleId == character.fightingStyleId && rawChoices == character.classChoiceIds.orEmpty()
+    val valid = (unchangedChoices || choiceCatalog.valid(definitions, choices)) && name.isNotBlank() &&
+            (level.toIntOrNull()?.let { n -> (classId == character.classId && n == character.level && fightingStyleId == character.fightingStyleId) || com.example.dndcharacter.data.catalog.FightingStyleCatalog.valid(classId, n, fightingStyleId?.takeIf { id -> com.example.dndcharacter.data.catalog.FightingStyleCatalog.options(classId, n).any { it.id == id } }) } == true) &&
+            level.toIntOrNull()?.let { it in 1..20 && ((classId == character.classId && it == character.level) || com.example.dndcharacter.data.catalog.ClassFeatureCatalog.valid(classId, subclassId?.takeIf { id -> com.example.dndcharacter.data.catalog.ClassFeatureCatalog.valid(classId, id, it) }, it)) } == true &&
             experience.toIntOrNull()?.let { it >= 0 } == true &&
-            abilityValues.all { it != null && it in 3..20 } &&
+            abilityValues.all { it != null && it in 1..20 } &&
             maxHp.toIntOrNull()?.let { it > 0 } == true &&
             currentHp.toIntOrNull()?.let {
                 it >= 0 && it <= (maxHp.toIntOrNull() ?: 0)
@@ -107,8 +111,7 @@ fun CharacterEditorScreen(
         }
 
         Text(
-            if (character == null) "Новый персонаж"
-            else "Редактирование",
+            "Редактирование",
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
@@ -125,18 +128,19 @@ fun CharacterEditorScreen(
             )
         )
 
-        CatalogDropdown(
-            title = "Раса",
-            selectedId = raceId,
-            options = races.map { it.id to it.name },
-            onSelected = { raceId = it }
+        Text("Раса", color = TextSecondary, fontSize = 13.sp)
+        Text(
+            character.subraceId?.let { GameCatalog.findSubrace(character.raceId, it)?.name }
+                ?: GameCatalog.raceName(character.raceId),
+            color = Gold
         )
+        Text("Раса сохраняется без изменений", color = TextSecondary, fontSize = 12.sp)
 
         CatalogDropdown(
             title = "Класс",
             selectedId = classId,
             options = classes.map { it.id to it.name },
-            onSelected = { classId = it }
+            onSelected = { if (classId != it) { classId = it; subclassId = null; fightingStyleId = null; rawChoices = "" } }
         )
 
         Text(
@@ -146,6 +150,13 @@ fun CharacterEditorScreen(
         )
 
         NumberField("Уровень", level) { level = it }
+        com.example.dndcharacter.ui.creation.FightingStyleSelection(classId, level.toIntOrNull() ?: 0, fightingStyleId) { fightingStyleId = it }
+        val cls = GameCatalog.findClass(classId)
+        if (cls != null && (level.toIntOrNull() ?: 0) >= cls.subclassSelectionLevel) {
+            com.example.dndcharacter.ui.creation.CreationDropdown("Подкласс", com.example.dndcharacter.data.catalog.ClassFeatureCatalog.find(classId, subclassId)?.name,
+                com.example.dndcharacter.data.catalog.ClassFeatureCatalog.options(classId).map { it.id to it.name }, { if (subclassId != it) { subclassId = it; rawChoices = "" } })
+        }
+        com.example.dndcharacter.ui.creation.ClassChoiceFields(definitions, choices) { key, value -> rawChoices = choiceCatalog.encode(choices + (key to value)) }
         NumberField("Опыт", experience) { experience = it }
 
         Text(
@@ -184,11 +195,13 @@ fun CharacterEditorScreen(
             enabled = valid,
             onClick = {
                 onSave(
-                    Character(
-                        id = character?.id ?: 0L,
+                    character.copy(
                         name = name.trim(),
-                        raceId = raceId,
                         classId = classId,
+                        skillIds = character.skillIds.takeIf { classId == character.classId },
+                        classChoiceIds = if (unchangedChoices) character.classChoiceIds else choiceCatalog.encode(choices),
+                        fightingStyleId = fightingStyleId?.takeIf { com.example.dndcharacter.data.catalog.FightingStyleCatalog.valid(classId, level.toInt(), it) },
+                        subclassId = subclassId?.takeIf { com.example.dndcharacter.data.catalog.ClassFeatureCatalog.valid(classId, it, level.toInt()) },
                         level = level.toInt(),
                         experience = experience.toInt(),
                         strength = strength.toInt(),
@@ -217,7 +230,7 @@ fun CharacterEditorScreen(
         if (!valid) {
             Text(
                 "Проверьте имя и числовые значения. " +
-                        "Характеристики: 3–20, уровень: 1–20.",
+                        "Характеристики: 1–20, уровень: 1–20.",
                 color = TextSecondary,
                 fontSize = 12.sp
             )

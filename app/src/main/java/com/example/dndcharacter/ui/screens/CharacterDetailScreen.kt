@@ -123,6 +123,18 @@ fun CharacterDetailScreen(
             fontSize = 20.sp
         )
 
+        val race = GameCatalog.findRace(character.raceId)
+        val subrace = race?.subraces?.firstOrNull { it.id == character.subraceId }
+        val languages = race?.let { com.example.dndcharacter.domain.rules.RaceRules.getBaseLanguages(it, subrace) }.orEmpty() +
+            character.extraLanguageIds.orEmpty().split(",").filter { it.isNotBlank() }
+        Text("Языки: " + com.example.dndcharacter.data.catalog.RacialChoiceCatalog.languageNames(languages), color = TextPrimary)
+        if (character.extraLanguageIds == null && ((race?.additionalLanguageCount ?: 0) + (subrace?.additionalLanguageCount ?: 0) > 0)) {
+            Text("Дополнительные языки не указаны", color = TextPrimary)
+        }
+        if (character.raceId == "dragonborn") {
+            val dragon = com.example.dndcharacter.data.catalog.RacialChoiceCatalog.dragon(character.dragonAncestryId)
+            Text(dragon?.let { "${it.name}: ${it.description}; сопротивление: ${it.damage}" } ?: "Драконье наследие не указано", color = TextPrimary)
+        }
         if (racialFeatures.isNotEmpty()) {
 
             Spacer(Modifier.height(24.dp))
@@ -133,6 +145,18 @@ fun CharacterDetailScreen(
             )
         }
 
+        com.example.dndcharacter.data.catalog.ClassFeatureCatalog.find(character.classId, character.subclassId)?.let { Text("Подкласс: ${it.name}", color = TextPrimary) }
+        com.example.dndcharacter.data.catalog.FightingStyleCatalog.find(character.fightingStyleId)?.let { Text("Боевой стиль: ${it.name}", color = TextPrimary) }
+        val choiceCatalog = com.example.dndcharacter.data.catalog.ClassChoiceCatalog
+        val choices = choiceCatalog.decode(character.classChoiceIds)
+        choiceCatalog.choices(character.classId, character.subclassId, character.level, character.fightingStyleId).forEach { c ->
+            c.options.firstOrNull { it.first == choices[c.id] }?.let { Text("${c.title}: ${it.second}", color = TextPrimary) }
+        }
+        val classFeatures = com.example.dndcharacter.data.catalog.ClassFeatureCatalog.allFeatures(character.classId, character.subclassId)
+        if (classFeatures.isNotEmpty()) FeatureSection(title = "Классовые особенности", features = classFeatures.filter { it.requiredLevel <= character.level })
+        FeatureSection(title = "Будущие классовые особенности", features = classFeatures.filter { it.requiredLevel > character.level }, locked = true)
+
+        com.example.dndcharacter.ui.components.ProficiencySummary(character)
         val abilities = listOf(
             "Сила" to character.strength,
             "Ловкость" to character.dexterity,

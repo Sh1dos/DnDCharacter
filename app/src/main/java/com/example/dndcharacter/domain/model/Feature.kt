@@ -22,7 +22,8 @@ data class Feature(
     val description: String,
     val source: FeatureSource,
     val type: FeatureType = FeatureType.PASSIVE,
-    val requiredLevel: Int = 1
+    val requiredLevel: Int = 1,
+    val replaces: Set<String> = emptySet()
 ) {
     init {
         require(id.isNotBlank())

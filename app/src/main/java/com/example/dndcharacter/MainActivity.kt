@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
             val creationGeneratorViewModel: GeneratorViewModel =
                 viewModel(key = "character_creation_generator")
 
+            val standaloneGenerator: GeneratorViewModel = viewModel()
+
             SideEffect {
                 val controller =
                     WindowCompat.getInsetsController(window, view)
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     it.id == selectedCharacterId
                 }
 
-                fun openEditor(id: Long = 0L) {
+                fun openEditor(id: Long) {
                     selectedCharacterId = id
                     page = "editor"
                 }
@@ -118,7 +120,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         when (page) {
                             "editor" -> {
-                                CharacterEditorScreen(
+                                if (selectedCharacter != null) CharacterEditorScreen(
                                     character = selectedCharacter,
                                     onBack = {
                                         if (selectedCharacterId == 0L) {
@@ -226,14 +228,20 @@ class MainActivity : ComponentActivity() {
                                     1 -> CharacterListScreen(
                                         characters = characters,
                                         onCreateClick = {
-                                            openEditor()
+                                            openCreation()
                                         },
                                         onCharacterClick = { id ->
                                             openDetail(id)
                                         }
                                     )
 
-                                    2 -> GeneratorScreen()
+                                    2 -> GeneratorScreen(
+                                        generatorViewModel = standaloneGenerator,
+                                        onContinue = {
+                                            openCreation()
+                                            creationGeneratorViewModel.importState(standaloneGenerator.uiState.value)
+                                        }
+                                    )
                                 }
                             }
                         }

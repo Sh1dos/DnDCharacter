@@ -35,6 +35,8 @@ data class CharacterCreationUiState(
             CreationStep.ABILITIES ->
                 draft.hasCompleteAbilities
 
+            CreationStep.PROFICIENCIES -> draft.hasValidSkills
+
             CreationStep.HEALTH ->
                 draft.hasValidHealth
 
@@ -83,6 +85,9 @@ class CharacterCreationViewModel : ViewModel() {
                     raceId = raceId,
                     subraceId = null,
                     selectedRacialBonuses = emptySet(),
+                    extraLanguages = emptySet(),
+                    dragonAncestryId = null,
+                    classSkills = emptySet(), racialSkills = emptySet(), featId = null,
                     maxHp = null
                 ),
                 healthRoll = null
@@ -110,6 +115,7 @@ class CharacterCreationViewModel : ViewModel() {
             state.copy(
                 draft = state.draft.copy(
                     subraceId = subraceId,
+                    extraLanguages = emptySet(),
                     maxHp = null
                 ),
                 healthRoll = null
@@ -153,6 +159,22 @@ class CharacterCreationViewModel : ViewModel() {
         }
     }
 
+    fun toggleLanguage(id: String) {
+        _uiState.update { state ->
+            val draft = state.draft
+            if (id !in draft.languageOptions) return@update state
+            val selected = draft.extraLanguages
+            val next = if (id in selected) selected - id else if (selected.size < draft.languageCount) selected + id else selected
+            state.copy(draft = draft.copy(extraLanguages = next))
+        }
+    }
+    fun selectDragon(id: String) {
+        _uiState.update { state ->
+            if (!state.draft.needsDragon || com.example.dndcharacter.data.catalog.RacialChoiceCatalog.dragon(id) == null) state
+            else state.copy(draft = state.draft.copy(dragonAncestryId = id))
+        }
+    }
+
     fun selectClass(classId: String) {
 
         if (GameCatalog.classes.none {
@@ -168,10 +190,56 @@ class CharacterCreationViewModel : ViewModel() {
             state.copy(
                 draft = state.draft.copy(
                     classId = classId,
+                    subclassId = null,
+                    fightingStyleId = null,
+                    classChoices = emptyMap(),
+                    classSkills = emptySet(), racialSkills = emptySet(),
                     maxHp = null
                 ),
                 healthRoll = null
             )
+        }
+    }
+
+    fun toggleSkill(id: String, racial: Boolean) {
+        _uiState.update { state ->
+            val d = state.draft
+            val selected = if (racial) d.racialSkills else d.classSkills
+            val other = if (racial) d.classSkills else d.racialSkills
+            val allowed = if (racial) com.example.dndcharacter.domain.rules.ProficiencyRules.skills.map { it.id }.toSet() else d.skillChoice.ids
+            val limit = if (racial) d.racialSkillCount else d.skillChoice.count
+            val next = if (id in selected) selected - id else if (id in allowed && id !in other && id !in d.fixedSkills && selected.size < limit) selected + id else selected
+            state.copy(draft = if (racial) d.copy(racialSkills = next) else d.copy(classSkills = next))
+        }
+    }
+    fun selectFeat(id: String) {
+        _uiState.update { state ->
+            if (state.draft.raceId != "variant_human" || id !in com.example.dndcharacter.data.catalog.FeatCatalog.options) state
+            else state.copy(draft = state.draft.copy(featId = id, maxHp = null), healthRoll = null)
+        }
+    }
+    fun selectSubclass(id: String) {
+        _uiState.update { state ->
+            val draft = state.draft
+            if (com.example.dndcharacter.data.catalog.ClassFeatureCatalog.valid(draft.classId, id, draft.level))
+                state.copy(draft = draft.copy(subclassId = id, classChoices = emptyMap())) else state
+        }
+    }
+
+    fun selectFightingStyle(id: String) {
+        _uiState.update { state ->
+            val draft = state.draft
+            if (com.example.dndcharacter.data.catalog.FightingStyleCatalog.valid(draft.classId, draft.level, id))
+                state.copy(draft = draft.copy(fightingStyleId = id, classChoices = draft.classChoices - "champion_style")) else state
+        }
+    }
+
+    fun selectClassChoice(key: String, value: String) {
+        _uiState.update { state ->
+            val draft = state.draft
+            val catalog = com.example.dndcharacter.data.catalog.ClassChoiceCatalog
+            val next = catalog.normalize(draft.choiceDefinitions, draft.classChoices + (key to value))
+            state.copy(draft = draft.copy(classChoices = next))
         }
     }
 

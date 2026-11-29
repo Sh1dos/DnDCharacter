@@ -27,27 +27,7 @@ object FeatureRepository {
                 subrace?.id
             )
 
-        val hasSuperiorDarkvision =
-            additionalFeatures.any {
-                it.id == "drow_darkvision"
-            }
-
-        val resolvedBaseFeatures =
-            if (hasSuperiorDarkvision) {
-
-                baseFeatures.filterNot {
-                    it.id == "elf_darkvision"
-                }
-
-            } else {
-                baseFeatures
-            }
-
-        return (
-                resolvedBaseFeatures + additionalFeatures
-                ).distinctBy {
-                it.id
-            }
+        return FeatureRules.resolve(baseFeatures + additionalFeatures)
     }
 
     fun getAvailableRacialFeatures(

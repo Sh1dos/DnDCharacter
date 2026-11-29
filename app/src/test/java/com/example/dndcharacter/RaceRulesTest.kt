@@ -14,7 +14,7 @@ class RaceRulesTest {
     @Test
     fun catalogContainsAllBaseRacesAndClasses() {
 
-        assertEquals(9, GameCatalog.races.size)
+        assertEquals(9, GameCatalog.races.count { it.id != "variant_human" })
         assertEquals(12, GameCatalog.classes.size)
     }
 

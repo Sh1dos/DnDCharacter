@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dndcharacter.data.catalog.GameCatalog
+import com.example.dndcharacter.data.catalog.RacialChoiceCatalog
 import com.example.dndcharacter.domain.model.Character
 import com.example.dndcharacter.domain.rules.Ability
 import com.example.dndcharacter.domain.rules.AbilityRules
@@ -179,7 +180,12 @@ fun CharacterCreationScreen(
                             creationViewModel::selectSubrace,
 
                         onRacialBonusToggle =
-                            creationViewModel::toggleRacialBonus
+                            creationViewModel::toggleRacialBonus,
+                        onLanguageToggle = creationViewModel::toggleLanguage,
+                        onDragonSelected = creationViewModel::selectDragon,
+                        onSubclassSelected = creationViewModel::selectSubclass,
+                        onStyleSelected = creationViewModel::selectFightingStyle,
+                        onClassChoice = creationViewModel::selectClassChoice
                     )
                 }
 
@@ -228,6 +234,9 @@ fun CharacterCreationScreen(
                     )
                 }
 
+                CreationStep.PROFICIENCIES -> {
+                    ProficiencyStep(state.draft, creationViewModel::toggleSkill, creationViewModel::selectFeat)
+                }
                 CreationStep.HEALTH -> {
                     HealthStep(
                         state = state,
@@ -451,7 +460,12 @@ private fun RaceAndClassStep(
     onRaceSelected: (String) -> Unit,
     onClassSelected: (String) -> Unit,
     onSubraceSelected: (String) -> Unit,
-    onRacialBonusToggle: (Ability) -> Unit
+    onRacialBonusToggle: (Ability) -> Unit,
+    onLanguageToggle: (String) -> Unit,
+    onDragonSelected: (String) -> Unit,
+    onSubclassSelected: (String) -> Unit,
+    onStyleSelected: (String) -> Unit,
+    onClassChoice: (String, String) -> Unit
 ) {
 
     val race = draft.race
@@ -607,6 +621,8 @@ private fun RaceAndClassStep(
                 "Размер: ${selectedRace.size.title}"
         )
 
+        Spacer(Modifier.height(16.dp))
+        RacialChoices(draft, onLanguageToggle, onDragonSelected)
         if (draft.hasValidRaceSelection) {
 
             Spacer(Modifier.height(12.dp))
@@ -653,6 +669,10 @@ private fun RaceAndClassStep(
         )
     }
 
+    ClassSelection(draft, onSubclassSelected)
+    FightingStyleSelection(draft.classId, draft.level, draft.fightingStyleId, onStyleSelected)
+    ClassChoiceFields(draft.choiceDefinitions, draft.classChoices, onClassChoice)
+    ClassSummary(draft)
     if (draft.racialFeatures.isNotEmpty()) {
 
         Spacer(Modifier.height(24.dp))
@@ -1018,6 +1038,8 @@ private fun ReviewStep(
                     "Уровень ${draft.level}"
     )
 
+    Text("Языки: " + RacialChoiceCatalog.languageNames(draft.baseLanguages + draft.extraLanguages), color = TextPrimary)
+    draft.dragon?.let { Text("${it.name}: ${it.description}", color = TextPrimary) }
     Spacer(Modifier.height(20.dp))
 
     Ability.entries.chunked(2).forEach { abilities ->
@@ -1080,6 +1102,7 @@ private fun ReviewStep(
         description = "Персонаж готов к приключению."
     )
 
+    ClassSummary(draft)
     if (draft.racialFeatures.isNotEmpty()) {
 
         Spacer(Modifier.height(24.dp))
@@ -1105,11 +1128,13 @@ private fun ReviewStep(
 // Общие компоненты
 
 @Composable
-private fun CreationDropdown(
+internal fun CreationDropdown(
     label: String,
     selectedName: String?,
     options: List<Pair<String, String>>,
-    onSelected: (String) -> Unit
+    onSelected: (String) -> Unit,
+    selectedIds: Set<String>? = null,
+    selectionLimitReached: Boolean = false
 ) {
     var expanded by remember {
         mutableStateOf(false)
@@ -1171,11 +1196,12 @@ private fun CreationDropdown(
 
                 DropdownMenuItem(
                     text = {
-                        Text(name)
+                        Text(if (selectedIds != null && id in selectedIds) "✓ $name" else name)
                     },
+                    enabled = selectedIds == null || !selectionLimitReached || id in selectedIds,
                     onClick = {
                         onSelected(id)
-                        expanded = false
+                        if (selectedIds == null) expanded = false
                     }
                 )
             }

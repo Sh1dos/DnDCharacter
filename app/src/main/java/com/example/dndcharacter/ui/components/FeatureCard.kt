@@ -117,19 +117,24 @@ fun FeatureSection(
 
     if (features.isEmpty()) return
 
+    var show by androidx.compose.runtime.saveable.rememberSaveable(title) { mutableStateOf(false) }
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(if (locked) Modifier.padding(top = 12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 
-        Text(
+        if (locked) {
+            androidx.compose.material3.OutlinedButton(onClick = { show = !show }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (show) "Скрыть: $title" else "Показать: $title (${features.size})", color = Gold)
+            }
+        } else Text(
             text = title,
             color = TextPrimary,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
 
-        features.forEach { feature ->
+        if (!locked || show) features.forEach { feature ->
 
             FeatureCard(
                 feature = feature,
