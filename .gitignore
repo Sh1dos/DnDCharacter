@@ -19,3 +19,8 @@ local.properties
 *.jks
 *.keystore
 *.log
+
+# Local development documentation
+/AGENTS.md
+/ROADMAP.md
+/PROJECT_CONTEXT.md

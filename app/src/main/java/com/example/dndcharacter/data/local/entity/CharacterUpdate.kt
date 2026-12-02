@@ -40,6 +40,7 @@ data class CharacterUpdate(
     val fightingStyleId: String? = null,
     val classChoiceIds: String? = null,
     val skillIds: String? = null,
-    val featId: String? = null
+    val featId: String? = null,
+    val playState: String? = null
 
 )

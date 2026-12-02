@@ -185,6 +185,9 @@ class MainActivity : ComponentActivity() {
                                                 selectedCharacterId
                                             )
                                         },
+                                        onPlaySave = { updated ->
+                                            scope.launch { repository.updatePlay(updated.id, updated.currentHp, updated.experience, updated.playState.orEmpty(), updated.level, updated.maxHp) }
+                                        },
                                         onDelete = {
                                             val characterToDelete =
                                                 selectedCharacter

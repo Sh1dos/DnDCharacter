@@ -28,6 +28,10 @@ class CharacterRepository(
     }
 
 
+    suspend fun updatePlay(id: Long, hp: Int, xp: Int, state: String, level: Int, maximum: Int) {
+        dao.updatePlay(id, hp, xp, state, level, maximum)
+    }
+
     suspend fun delete(character: Character) {
         dao.deleteCharacter(character.toEntity())
     }
@@ -72,7 +76,8 @@ private fun CharacterEntity.toModel() = Character(
     fightingStyleId = fightingStyleId,
     classChoiceIds = classChoiceIds,
     skillIds = skillIds,
-    featId = featId
+    featId = featId,
+    playState = playState
 )
 
 private fun Character.toEntity() = CharacterEntity(
@@ -105,7 +110,8 @@ private fun Character.toEntity() = CharacterEntity(
     fightingStyleId = fightingStyleId,
     classChoiceIds = classChoiceIds,
     skillIds = skillIds,
-    featId = featId
+    featId = featId,
+    playState = playState
 )
 
 private fun Character.toUpdate() = CharacterUpdate(
@@ -138,5 +144,6 @@ private fun Character.toUpdate() = CharacterUpdate(
     fightingStyleId = fightingStyleId,
     classChoiceIds = classChoiceIds,
     skillIds = skillIds,
-    featId = featId
+    featId = featId,
+    playState = playState
 )

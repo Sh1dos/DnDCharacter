@@ -24,6 +24,7 @@ fun CharacterDetailScreen(
     character: Character,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onPlaySave: (Character) -> Unit,
     onDelete: () -> Unit
 ) {
     var showDeleteDialog by remember {
@@ -102,19 +103,8 @@ fun CharacterDetailScreen(
             color = Gold
         )
 
-        Text(
-            "Уровень ${character.level} · " +
-                    "Опыт ${character.experience}",
-            color = TextSecondary
-        )
-
-        HorizontalDivider()
-
-        Text(
-            "Здоровье: ${character.currentHp} / ${character.maxHp}",
-            color = TextPrimary,
-            fontSize = 18.sp
-        )
+        PlayPanel(character, onPlaySave) { liveCharacter ->
+        val character = liveCharacter
 
         Text(
             "Характеристики",
@@ -141,7 +131,7 @@ fun CharacterDetailScreen(
 
             FeatureSection(
                 title = "Расовые особенности",
-                features = racialFeatures
+                features = FeatureRepository.getAvailableRacialFeatures(character.raceId, character.subraceId, character.level)
             )
         }
 
@@ -193,6 +183,8 @@ fun CharacterDetailScreen(
                     )
                 }
             }
+        }
+
         }
 
         Button(

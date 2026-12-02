@@ -35,6 +35,9 @@ interface CharacterDao {
     @Update(entity = CharacterEntity::class)
     suspend fun updateCharacter(character: CharacterUpdate)
 
+    @Query("UPDATE characters SET currentHp = MAX(0, MIN(:maximum, :hp)), maxHp = :maximum, level = :level, experience = MAX(0, :xp), playState = :state WHERE id = :id")
+    suspend fun updatePlay(id: Long, hp: Int, xp: Int, state: String, level: Int, maximum: Int)
+
     @Delete
     suspend fun deleteCharacter(character: CharacterEntity)
 }
