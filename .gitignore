@@ -20,7 +20,23 @@ local.properties
 *.keystore
 *.log
 
-# Local development documentation
+
+
+# Firebase
+google-services.json
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+
+# Secrets
+.env
+.env.*
+secrets.properties
+
+# APK signing
+keystore.properties
+key.properties
+
+# Local documentation
 /AGENTS.md
 /ROADMAP.md
 /PROJECT_CONTEXT.md
