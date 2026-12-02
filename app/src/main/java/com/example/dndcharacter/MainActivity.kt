@@ -2,6 +2,8 @@
 package com.example.dndcharacter
 
 import android.os.Bundle
+import com.example.dndcharacter.data.remote.rememberSheetSync
+import com.example.dndcharacter.data.remote.SyncSheets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -57,6 +59,10 @@ class MainActivity : ComponentActivity() {
 
                 val characters by repository.characters
                     .collectAsState(initial = emptyList())
+
+                val sheetSync = rememberSheetSync()
+                var syncStatus by remember { mutableStateOf("") }
+                SyncSheets(sheetSync, characters) { syncStatus = it }
 
                 val recentlyViewed by repository.recentlyViewed.collectAsState(
                     initial = emptyList()
@@ -238,6 +244,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     )
 
+                                    3 -> MultiplayerScreen(characters, sheetSync, syncStatus)
+
                                     2 -> GeneratorScreen(
                                         generatorViewModel = standaloneGenerator,
                                         onContinue = {
@@ -263,10 +271,11 @@ fun AppBottomBar(
     val titles = listOf(
         "Главная",
         "Герои",
-        "Генератор"
+        "Генератор",
+        "Сессии"
     )
 
-    val symbols = listOf("⌂", "▣", "⚄")
+    val symbols = listOf("⌂", "▣", "⚄", "♟")
 
     NavigationBar(
         containerColor = Surface

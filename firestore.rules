@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    match /connectionChecks/{uid} {
+      allow get: if signed() && request.auth.uid == uid;
+    }
+    match /campaigns/{code} {
+      match /sheets/{uid} {
+        function campaign() { return get(/databases/$(database)/documents/campaigns/$(code)).data; }
+        allow read: if signed() && request.auth.uid in campaign().members;
+        allow create, update: if signed() && request.auth.uid == uid
+          && request.auth.uid in campaign().members && request.auth.uid != campaign().owner
+          && request.resource.data.keys().hasOnly(['name','race','class','level','xp','hp','maxHp','stats','state'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 200
+          && request.resource.data.race is string && request.resource.data.class is string
+          && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 20
+          && request.resource.data.xp is int && request.resource.data.hp is int && request.resource.data.maxHp is int
+          && request.resource.data.stats is list && request.resource.data.stats.size() == 6
+          && request.resource.data.state is string && request.resource.data.state.size() <= 200000;
+      }
+      allow read: if signed() && request.auth.uid in resource.data.members;
+      allow create: if signed() && code.matches('[A-HJ-NP-Z2-9]{12}')
+        && request.resource.data.keys().hasOnly(['name','owner','members'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid];
+      allow update: if signed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members is list
+        && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+        && !(request.auth.uid in resource.data.members)
+        && request.resource.data.members.size() <= 20;
+    }
+  }
+}
