@@ -6,18 +6,35 @@ service cloud.firestore {
       allow get: if signed() && request.auth.uid == uid;
     }
     match /campaigns/{code} {
+      match /publicNpcs/{id} {
+        function campaign() { return get(/databases/$(database)/documents/campaigns/$(code)).data; }
+        allow read: if signed() && request.auth.uid in campaign().members && !campaign().get('deleted', false);
+        allow delete: if signed() && request.auth.uid == campaign().owner && !campaign().get('deleted', false);
+        allow create, update: if signed() && request.auth.uid == campaign().owner && !campaign().get('deleted', false)
+          && request.resource.data.ownerUid == request.auth.uid
+          && (id == request.auth.uid || id.matches(request.auth.uid + '_[0-9]+'))
+          && ((request.resource.data.visibility == 'basic' && request.resource.data.keys().hasOnly(['name','race','class','level','ownerUid','visibility']))
+            || (request.resource.data.visibility == 'full' && request.resource.data.keys().hasOnly(['name','race','class','level','xp','hp','maxHp','stats','state','ownerUid','subraceId','subclassId','extraLanguageIds','dragonAncestryId','fightingStyleId','classChoiceIds','skillIds','featId','visibility'])));
+      }
       match /sheets/{uid} {
         function campaign() { return get(/databases/$(database)/documents/campaigns/$(code)).data; }
-        allow read: if signed() && request.auth.uid in campaign().members;
-        allow create, update: if signed() && request.auth.uid == uid
-          && request.auth.uid in campaign().members && request.auth.uid != campaign().owner
-          && request.resource.data.keys().hasOnly(['name','race','class','level','xp','hp','maxHp','stats','state'])
+        // Owners must be able to read their own document even before it exists,
+        // so a transaction can create or recreate a sheet.
+        allow get: if signed() && request.auth.uid in campaign().members && campaign().get("deleted", false) == false
+          && (request.auth.uid == uid || uid.matches(request.auth.uid + "_[0-9]+"));
+        allow read: if signed() && request.auth.uid in campaign().members && campaign().get("deleted", false) == false && (request.auth.uid == campaign().owner || resource.data.ownerUid != campaign().owner);
+        allow create, update: if signed() && request.auth.uid in campaign().members && campaign().get("deleted", false) == false
+          && (request.auth.uid == uid || uid.matches(request.auth.uid + "_[0-9]+"))
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['name','race','class','level','xp','hp','maxHp','stats','state','ownerUid','subraceId','subclassId','extraLanguageIds','dragonAncestryId','fightingStyleId','classChoiceIds','skillIds','featId'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 200
           && request.resource.data.race is string && request.resource.data.class is string
           && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 20
           && request.resource.data.xp is int && request.resource.data.hp is int && request.resource.data.maxHp is int
           && request.resource.data.stats is list && request.resource.data.stats.size() == 6
           && request.resource.data.state is string && request.resource.data.state.size() <= 200000;
+        allow delete: if signed() && request.auth.uid in campaign().members && campaign().get("deleted", false) == false
+          && (request.auth.uid == uid || uid.matches(request.auth.uid + "_[0-9]+"));
       }
       allow read: if signed() && request.auth.uid in resource.data.members;
       allow create: if signed() && code.matches('[A-HJ-NP-Z2-9]{12}')
@@ -26,12 +43,16 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members == [request.auth.uid];
-      allow update: if signed()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+      allow update: if signed() && resource.data.get('deleted', false) == false && (
+        (request.auth.uid == resource.data.owner && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80)
+        || (request.auth.uid == resource.data.owner && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted']) && request.resource.data.deleted == true)
+        || (request.auth.uid in resource.data.members && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nicknames']) && request.resource.data.nicknames is map && request.resource.data.nicknames.diff(resource.data.get('nicknames', {})).affectedKeys().hasOnly([request.auth.uid]) && request.resource.data.nicknames[request.auth.uid] is string && request.resource.data.nicknames[request.auth.uid].size() > 0 && request.resource.data.nicknames[request.auth.uid].size() <= 80)
+        || (request.auth.uid in resource.data.members && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']) && request.resource.data.members is list && resource.data.owner in request.resource.data.members && request.resource.data.members.size() == resource.data.members.size() - 1 && resource.data.members.hasAll(request.resource.data.members) && (request.auth.uid == resource.data.owner || request.resource.data.members == resource.data.members.removeAll([request.auth.uid])))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
         && request.resource.data.members is list
         && request.resource.data.members == resource.data.members.concat([request.auth.uid])
         && !(request.auth.uid in resource.data.members)
-        && request.resource.data.members.size() <= 20;
+        && request.resource.data.members.size() <= 20));
     }
   }
 }

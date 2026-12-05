@@ -6,7 +6,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FieldValue
 import java.security.SecureRandom
 
-data class Campaign(val code: String, val name: String, val owner: String, val members: List<String>)
+data class Campaign(val code: String, val name: String, val owner: String, val members: List<String>, val nicknames: Map<String, String> = emptyMap())
 
 class MultiplayerRepository {
     private val auth get() = FirebaseAuth.getInstance()
@@ -24,9 +24,10 @@ class MultiplayerRepository {
         db.collection("campaigns").whereArrayContains("members", uid).addSnapshotListener { snapshot, error ->
             if (error != null) done(Result.failure(error))
             else done(Result.success(snapshot?.documents.orEmpty().mapNotNull { doc ->
+                if (doc.getBoolean("deleted") == true) return@mapNotNull null
                 val name = doc.getString("name") ?: return@mapNotNull null
                 val owner = doc.getString("owner") ?: return@mapNotNull null
-                Campaign(doc.id, name, owner, (doc.get("members") as? List<*>)?.filterIsInstance<String>().orEmpty())
+                Campaign(doc.id, name, owner, (doc.get("members") as? List<*>)?.filterIsInstance<String>().orEmpty(), (doc.get("nicknames") as? Map<*, *>)?.entries?.mapNotNull { (k,v) -> if (k is String && v is String) k to v else null }?.toMap().orEmpty())
             }.sortedBy { it.name }))
         }
     fun create(uid: String, name: String, done: (Result<Unit>) -> Unit) {
@@ -39,5 +40,12 @@ class MultiplayerRepository {
     fun join(uid: String, code: String, done: (Result<Unit>) -> Unit) {
         db.collection("campaigns").document(code).update("members", FieldValue.arrayUnion(uid))
             .addOnSuccessListener { done(Result.success(Unit)) }.addOnFailureListener { done(Result.failure(it)) }
+    }
+    fun rename(code: String, name: String, done: (Result<Unit>) -> Unit) = finish(db.collection("campaigns").document(code).update("name", name), done)
+    fun nickname(code: String, uid: String, name: String, done: (Result<Unit>) -> Unit) = finish(db.collection("campaigns").document(code).update(com.google.firebase.firestore.FieldPath.of("nicknames", uid), name), done)
+    fun leave(code: String, uid: String, done: (Result<Unit>) -> Unit) = finish(db.collection("campaigns").document(code).update("members", FieldValue.arrayRemove(uid)), done)
+    fun delete(code: String, done: (Result<Unit>) -> Unit) = finish(db.collection("campaigns").document(code).update("deleted", true), done)
+    private fun finish(task: com.google.android.gms.tasks.Task<Void>, done: (Result<Unit>) -> Unit) {
+        task.addOnSuccessListener { done(Result.success(Unit)) }.addOnFailureListener { done(Result.failure(it)) }
     }
 }

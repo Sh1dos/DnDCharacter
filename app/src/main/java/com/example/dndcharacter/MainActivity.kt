@@ -244,7 +244,9 @@ class MainActivity : ComponentActivity() {
                                         }
                                     )
 
-                                    3 -> MultiplayerScreen(characters, sheetSync, syncStatus)
+                                    3 -> MultiplayerScreen(characters, sheetSync, if (sheetSync.status == "Синхронизация…") sheetSync.status else syncStatus) { updated ->
+                                        scope.launch { repository.updatePlay(updated.id, updated.currentHp, updated.experience, updated.playState.orEmpty(), updated.level, updated.maxHp) }
+                                    }
 
                                     2 -> GeneratorScreen(
                                         generatorViewModel = standaloneGenerator,

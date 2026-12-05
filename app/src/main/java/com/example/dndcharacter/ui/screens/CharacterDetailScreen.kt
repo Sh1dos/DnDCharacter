@@ -25,7 +25,10 @@ fun CharacterDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onPlaySave: (Character) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    readOnly: Boolean = false,
+    backLabel: String = "← К библиотеке",
+    showManagement: Boolean = true
 ) {
     var showDeleteDialog by remember {
         mutableStateOf(false)
@@ -80,7 +83,7 @@ fun CharacterDetailScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("← К библиотеке", color = Gold)
+            Text(backLabel, color = Gold)
         }
 
         Text(
@@ -103,7 +106,7 @@ fun CharacterDetailScreen(
             color = Gold
         )
 
-        PlayPanel(character, onPlaySave) { liveCharacter ->
+        PlayPanel(character, onPlaySave, readOnly) { liveCharacter ->
         val character = liveCharacter
 
         Text(
@@ -187,6 +190,7 @@ fun CharacterDetailScreen(
 
         }
 
+        if (!readOnly && showManagement) {
         Button(
             onClick = onEdit,
             modifier = Modifier.fillMaxWidth(),
@@ -203,6 +207,7 @@ fun CharacterDetailScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Удалить персонажа")
+        }
         }
     }
 }

@@ -29,12 +29,14 @@ import com.example.dndcharacter.ui.theme.Gold
 import com.example.dndcharacter.ui.theme.TextPrimary
 
 @Composable
-fun PlayPanel(character: Character, onSave: (Character) -> Unit, mainContent: @Composable (Character) -> Unit) {
+fun PlayPanel(character: Character, onSave: (Character) -> Unit, readOnly: Boolean = false, mainContent: @Composable (Character) -> Unit) {
     var live by remember(character.id) { mutableStateOf(character) }
+    LaunchedEffect(character, readOnly) { if (readOnly) live = character }
     val rawState = PlayState.decode(live.playState)
     val state = runCatching { CoinRules.withoutElectrum(rawState) }.getOrDefault(rawState)
-    LaunchedEffect(live.id, rawState.electrum) { if (state != rawState) { live = live.copy(playState = state.encode()); onSave(live) } }
+    LaunchedEffect(live.id, rawState.electrum) { if (!readOnly && state != rawState) { live = live.copy(playState = state.encode()); onSave(live) } }
     fun save(next: Character = live, play: PlayState = state) {
+        if (readOnly) return
         live = next.copy(playState = play.encode())
         onSave(live)
     }
@@ -46,7 +48,9 @@ fun PlayPanel(character: Character, onSave: (Character) -> Unit, mainContent: @C
     var tempAmount by rememberSaveable(character.id) { mutableStateOf("") }
     var xpAmount by rememberSaveable(character.id) { mutableStateOf("") }
     Text("Игровой лист", color = Gold, style = MaterialTheme.typography.titleLarge)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (readOnly) {
+        Text("КД: ${state.armorClass ?: (10 + AbilityRules.modifier(live.dexterity))} · Инициатива: ${state.initiative ?: AbilityRules.modifier(live.dexterity)} · Вдохновение: ${state.inspiration}")
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatFrame("КД", (state.armorClass ?: (10 + AbilityRules.modifier(live.dexterity))).toString(), Modifier.weight(1f)) {
             save(play = state.copy(armorClass = it.toIntOrNull()))
         }
@@ -71,6 +75,7 @@ fun PlayPanel(character: Character, onSave: (Character) -> Unit, mainContent: @C
                 }
                 LinearProgressIndicator(progress = { (hp.toFloat() / live.maxHp.coerceAtLeast(1)).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = SurfaceLight)
                 if (temp > 0) TemporaryBar(temp)
+                if (!readOnly) {
                 NumberField("Количество HP", amount) { amount = it }
                 val n = amount.toIntOrNull()?.takeIf { it > 0 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,6 +95,7 @@ fun PlayPanel(character: Character, onSave: (Character) -> Unit, mainContent: @C
                     OutlinedButton(modifier = Modifier.weight(1f), enabled = (tempAmount.toIntOrNull() ?: 0) > 0, onClick = { save(play = state.copy(temporaryHp = tempAmount.toInt())); tempAmount = "" }) { Text("Заменить") }
                     TextButton(modifier = Modifier.weight(1f), enabled = temp != 0, onClick = { save(play = state.copy(temporaryHp = 0)) }) { Text("Сбросить") }
                 }
+                }
             }
         }
         0 -> {
@@ -97,19 +103,23 @@ fun PlayPanel(character: Character, onSave: (Character) -> Unit, mainContent: @C
                 Text("Опыт", color = Gold)
                 Text("Уровень ${live.level} · $xp XP", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
                 com.example.dndcharacter.domain.model.PlayActions.nextThreshold(live.level)?.let { Text("До следующего уровня: ${(it - xp).coerceAtLeast(0)} XP", color = TextSecondary) }
+                if (!readOnly) {
                 NumberField("Полученный опыт", xpAmount) { xpAmount = it }
                 Button(modifier = Modifier.fillMaxWidth(), enabled = (xpAmount.toIntOrNull() ?: 0) > 0, onClick = {
                     save(PlayActions.advance(live, xpAmount.toInt())); xpAmount = ""
                 }) { Text("Добавить опыт") }
+                }
             }
             mainContent(live)
         }
         2 -> {
+            if (readOnly) { Text("Монеты: ${state.copper} мм · ${state.silver} см · ${state.gold} зм · ${state.platinum} пм"); Text(state.inventory.ifBlank { "Нет предметов" }) } else {
             CoinPanel(state) { save(play = it) }
             EntryList("Инвентарь", state.inventory) { save(play = state.copy(inventory = it)) }
+            }
         }
-        3 -> EntryList("Заклинания", state.spells) { save(play = state.copy(spells = it)) }
-        4 -> { PlayField("Предыстория и личность", state.background, 4) { save(play = state.copy(background = it)) }; PlayField("Заметки и состояния", state.notes, 4) { save(play = state.copy(notes = it)) } }
+        3 -> if (readOnly) Text(state.spells.ifBlank { "Нет заклинаний" }) else EntryList("Заклинания", state.spells) { save(play = state.copy(spells = it)) }
+        4 -> if (readOnly) { Text(state.background); Text(state.notes) } else { PlayField("Предыстория и личность", state.background, 4) { save(play = state.copy(background = it)) }; PlayField("Заметки и состояния", state.notes, 4) { save(play = state.copy(notes = it)) } }
     }
 
 }
