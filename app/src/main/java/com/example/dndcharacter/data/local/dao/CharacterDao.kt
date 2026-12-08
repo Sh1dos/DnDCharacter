@@ -38,6 +38,15 @@ interface CharacterDao {
     @Query("UPDATE characters SET currentHp = MAX(0, MIN(:maximum, :hp)), maxHp = :maximum, level = :level, experience = MAX(0, :xp), playState = :state WHERE id = :id")
     suspend fun updatePlay(id: Long, hp: Int, xp: Int, state: String, level: Int, maximum: Int)
 
+    @Query("UPDATE characters SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    @Query("UPDATE characters SET journal = :text WHERE id = :id")
+    suspend fun updateJournal(id: Long, text: String)
+
+    @Query("UPDATE characters SET currentHp = :hp, maxHp = :maximum, level = :level, experience = :xp, playState = :state, appliedActions = :receipts WHERE id = :id")
+    suspend fun applyAction(id: Long, hp: Int, maximum: Int, level: Int, xp: Int, state: String, receipts: String)
+
     @Delete
     suspend fun deleteCharacter(character: CharacterEntity)
 }

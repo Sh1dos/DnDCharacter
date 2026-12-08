@@ -53,6 +53,8 @@ data class CharacterEntity(
     val classChoiceIds: String? = null,
     val skillIds: String? = null,
     val featId: String? = null,
-    val playState: String? = null
+    val playState: String? = null,
+    @ColumnInfo(defaultValue = "''") val journal: String = "",
+    @ColumnInfo(defaultValue = "''") val appliedActions: String = ""
 
 )

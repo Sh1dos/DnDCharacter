@@ -31,7 +31,7 @@ import com.example.dndcharacter.ui.theme.TextPrimary
 @Composable
 fun PlayPanel(character: Character, onSave: (Character) -> Unit, readOnly: Boolean = false, mainContent: @Composable (Character) -> Unit) {
     var live by remember(character.id) { mutableStateOf(character) }
-    LaunchedEffect(character, readOnly) { if (readOnly) live = character }
+    LaunchedEffect(character, readOnly) { live = character }
     val rawState = PlayState.decode(live.playState)
     val state = runCatching { CoinRules.withoutElectrum(rawState) }.getOrDefault(rawState)
     LaunchedEffect(live.id, rawState.electrum) { if (!readOnly && state != rawState) { live = live.copy(playState = state.encode()); onSave(live) } }
@@ -119,7 +119,7 @@ fun PlayPanel(character: Character, onSave: (Character) -> Unit, readOnly: Boole
             }
         }
         3 -> if (readOnly) Text(state.spells.ifBlank { "Нет заклинаний" }) else EntryList("Заклинания", state.spells) { save(play = state.copy(spells = it)) }
-        4 -> if (readOnly) { Text(state.background); Text(state.notes) } else { PlayField("Предыстория и личность", state.background, 4) { save(play = state.copy(background = it)) }; PlayField("Заметки и состояния", state.notes, 4) { save(play = state.copy(notes = it)) } }
+        4 -> if (readOnly) { Text(state.background); Text(state.notes) } else { PlayField("Предыстория и личность", state.background, 4) { save(play = state.copy(background = it)) }; PlayField("Заметки и состояния", state.notes, 4) { save(play = state.copy(notes = it)) }; PrivateJournal(character) }
     }
 
 }
@@ -187,7 +187,7 @@ private fun CoinPanel(state: PlayState, onSave: (PlayState) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 group.forEach { c ->
                     key(c) { StatFrame(c.label, CoinRules.balance(state, c).toString(), Modifier.weight(1f), wide = true) {
-                        onSave(CoinRules.set(state, c, it.toLongOrNull() ?: 0))
+                        runCatching { CoinRules.normalize(CoinRules.set(state, c, it.toLongOrNull() ?: 0), platinum = true) }.onSuccess { onSave(it) }.onFailure { error = true }
                     } }
                 }
                 repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
@@ -200,10 +200,10 @@ private fun CoinPanel(state: PlayState, onSave: (PlayState) -> Unit) {
         OutlinedTextField(value = amount, onValueChange = { if (it.isEmpty() || (it.all { c -> c in '0'..'9' } && it.toLongOrNull() != null)) amount = it },
             label = { Text("Количество") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = convert, onCheckedChange = { convert = it }); Text("Автообмен до золота", color = TextPrimary)
+            Checkbox(checked = convert, onCheckedChange = { convert = it }); Text("Автообмен до платины", color = TextPrimary)
         }
         Button(modifier = Modifier.fillMaxWidth(), enabled = (amount.toLongOrNull() ?: 0) > 0, onClick = {
-            runCatching { CoinRules.receive(state, coin, amount.toLong(), convert) }.onSuccess { onSave(it); amount = ""; error = false }.onFailure { error = true }
+            runCatching { CoinRules.receive(state, coin, amount.toLong(), convert).let { if (convert) CoinRules.normalize(it, platinum = true) else it } }.onSuccess { onSave(it); amount = ""; error = false }.onFailure { error = true }
         }) { Text("Добавить монеты") }
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
             runCatching { CoinRules.normalize(state, platinum = true) }.onSuccess { onSave(it); error = false }.onFailure { error = true }

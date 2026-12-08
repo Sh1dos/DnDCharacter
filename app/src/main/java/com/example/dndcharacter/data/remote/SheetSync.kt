@@ -144,7 +144,7 @@ fun rememberSheetSync(): SheetSync {
 
 // Kept at activity level so edits made outside the sessions tab are published too.
 @Composable
-fun SyncSheets(sync: SheetSync, characters: List<Character>, onStatus: (String) -> Unit) {
+fun SyncSheets(sync: SheetSync, characters: List<Character>, repository: com.example.dndcharacter.data.repository.CharacterRepository, onStatus: (String) -> Unit) {
     val selected = sync.bindings.mapNotNull { (code,id) -> characters.find { it.id == id }?.let { code to it } }
     val latest by rememberUpdatedState(selected)
     val callback by rememberUpdatedState(onStatus)
@@ -160,6 +160,20 @@ fun SyncSheets(sync: SheetSync, characters: List<Character>, onStatus: (String) 
                     var error: String? = null
                     for ((code, c) in pending) {
                         if (latest.none { it.first == code && it.second == c }) continue
+                        val actions = suspendCancellableCoroutine<Result<List<com.google.firebase.firestore.DocumentSnapshot>>> { cont ->
+                            val doc = if (code.contains("|")) "${uid}_${c.id}" else uid
+                            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("campaigns").document(code.substringBefore("|")).collection("sheets").document(doc).collection("actions").orderBy("created").get(com.google.firebase.firestore.Source.SERVER)
+                                .addOnSuccessListener { if (cont.isActive) cont.resume(Result.success(it.documents)) }
+                                .addOnFailureListener { if (cont.isActive) cont.resume(Result.failure(it)) }
+                        }
+                        if (actions.isFailure) { error = actions.exceptionOrNull()?.localizedMessage; continue }
+                        var applied = false
+                        try {
+                            for (action in actions.getOrThrow()) {
+                                if (repository.applyMasterAction(c.id, "${code.substringBefore("|")}/${action.id}", action.getString("kind").orEmpty(), action.getString("value").orEmpty())) applied = true
+                            }
+                        } catch (e: Exception) { error = e.localizedMessage; continue }
+                        if (applied || latest.none { it.first == code && it.second == c }) continue
                         val result = suspendCancellableCoroutine<Result<Unit>> { cont ->
                             sync.publish(code, uid, c) { if (cont.isActive) cont.resume(it) }
                         }

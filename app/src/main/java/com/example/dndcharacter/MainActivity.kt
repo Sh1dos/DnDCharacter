@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
 
                 val sheetSync = rememberSheetSync()
                 var syncStatus by remember { mutableStateOf("") }
-                SyncSheets(sheetSync, characters) { syncStatus = it }
+                SyncSheets(sheetSync, characters, repository) { syncStatus = it }
 
                 val recentlyViewed by repository.recentlyViewed.collectAsState(
                     initial = emptyList()
@@ -283,6 +283,7 @@ fun AppBottomBar(
         containerColor = Surface
     ) {
         titles.forEachIndexed { index, title ->
+            if (index == 2) return@forEachIndexed
             NavigationBarItem(
                 selected = selectedTab == index,
                 onClick = {

@@ -5,6 +5,7 @@ import com.example.dndcharacter.data.local.dao.CharacterDao
 import com.example.dndcharacter.data.local.entity.CharacterEntity
 import com.example.dndcharacter.domain.model.Character
 import com.example.dndcharacter.data.local.entity.CharacterUpdate
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -12,6 +13,7 @@ class CharacterRepository(
     private val dao: CharacterDao
 ) {
 
+    private val playLock = kotlinx.coroutines.sync.Mutex()
     val characters: Flow<List<Character>> =
         dao.getAllCharacters().map { entities ->
             entities.map { it.toModel() }
@@ -29,7 +31,17 @@ class CharacterRepository(
 
 
     suspend fun updatePlay(id: Long, hp: Int, xp: Int, state: String, level: Int, maximum: Int) {
-        dao.updatePlay(id, hp, xp, state, level, maximum)
+        playLock.withLock { dao.updatePlay(id, hp, xp, state, level, maximum) }
+    }
+
+    suspend fun updateJournal(id: Long, text: String) = dao.updateJournal(id, text)
+
+    suspend fun applyMasterAction(id: Long, receipt: String, kind: String, value: String): Boolean = playLock.withLock {
+        val row = dao.getCharacterById(id) ?: return@withLock false
+        if (receipt in row.appliedActions.lineSequence()) return@withLock false
+        val next = com.example.dndcharacter.domain.model.MasterActions.apply(row.toModel(), kind, value)
+        dao.applyAction(id, next.currentHp, next.maxHp, next.level, next.experience, next.playState.orEmpty(), row.appliedActions + receipt + "\n")
+        true
     }
 
     suspend fun delete(character: Character) {
@@ -77,7 +89,7 @@ private fun CharacterEntity.toModel() = Character(
     classChoiceIds = classChoiceIds,
     skillIds = skillIds,
     featId = featId,
-    playState = playState
+    playState = playState, journal = journal
 )
 
 private fun Character.toEntity() = CharacterEntity(

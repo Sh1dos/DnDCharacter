@@ -86,25 +86,7 @@ fun CharacterDetailScreen(
             Text(backLabel, color = Gold)
         }
 
-        Text(
-            character.name,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
-
-        Text(
-            "${character.subraceId?.let { subraceId ->
-
-                GameCatalog.findSubrace(
-                    character.raceId,
-                    subraceId
-                )?.name
-
-            } ?: GameCatalog.raceName(character.raceId)} · " +
-                    GameCatalog.className(character.classId),
-            color = Gold
-        )
+        CharacterProfileHeader(character, readOnly)
 
         PlayPanel(character, onPlaySave, readOnly) { liveCharacter ->
         val character = liveCharacter
@@ -191,17 +173,6 @@ fun CharacterDetailScreen(
         }
 
         if (!readOnly && showManagement) {
-        Button(
-            onClick = onEdit,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Gold,
-                contentColor = Background
-            )
-        ) {
-            Text("Редактировать")
-        }
-
         OutlinedButton(
             onClick = { showDeleteDialog = true },
             modifier = Modifier.fillMaxWidth()

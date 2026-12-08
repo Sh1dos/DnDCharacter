@@ -78,3 +78,10 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("ALTER TABLE characters ADD COLUMN playState TEXT")
     }
 }
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE characters ADD COLUMN journal TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE characters ADD COLUMN appliedActions TEXT NOT NULL DEFAULT ''")
+    }
+}

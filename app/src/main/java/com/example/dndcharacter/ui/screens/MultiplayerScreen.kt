@@ -38,6 +38,7 @@ fun MultiplayerScreen(characters: List<Character>, sync: SheetSync, syncStatus: 
     var action by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("") }
     var editText by remember { mutableStateOf("") }
+    var managing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<String?>(null) }
     val active = campaigns.firstOrNull { it.code == selected }
     DisposableEffect(active?.code, uid) {
@@ -62,7 +63,7 @@ fun MultiplayerScreen(characters: List<Character>, sync: SheetSync, syncStatus: 
     LaunchedEffect(active?.code, selected) {
         if (selected != null && active == null) { sync.forgetCampaign(selected!!); selected = null; viewing = null; choosing = false; action = "" }
     }
-    BackHandler(active != null) { if (viewing != null) viewing = null else selected = null }
+    BackHandler(active != null) { if (managing) managing = false else if (viewing != null) viewing = null else selected = null }
     if (active != null && !choosing) {
         val me = uid.orEmpty()
         val masterRole = active.owner == me
@@ -92,7 +93,11 @@ fun MultiplayerScreen(characters: List<Character>, sync: SheetSync, syncStatus: 
             val local = if (own) characters.find { it.id == localId } else null
             val c = local ?: sheets[doc]?.let(::remoteCharacter)
             if (c != null && sheets[doc]?.get("visibility") != "basic") key(doc) {
-                CharacterDetailScreen(c, { viewing = null }, {}, onPlaySave, {}, readOnly = local == null, backLabel = "← К кампании", showManagement = false)
+                if (managing && masterRole && !own) MasterPanel(campaign.code, doc, c) { managing = false }
+                else Column {
+                    if (masterRole && !own) Button(onClick = { managing = true }, modifier = Modifier.fillMaxWidth()) { Text("Действия мастера") }
+                    Box(Modifier.weight(1f)) { CharacterDetailScreen(c, { viewing = null; managing = false }, {}, onPlaySave, {}, readOnly = local == null, backLabel = "← К кампании", showManagement = false) }
+                }
             } else Column(Modifier.padding(20.dp)) { TextButton(onClick = { viewing = null }) { Text("Назад") }; Text("Лист недоступен") }
         } else LazyColumn(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
